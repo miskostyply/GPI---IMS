@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPI Finished Goods Stock</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{--color-bg:#f6f5f2;--color-panel:#ffffff;--color-fg:#1f1e1c;--color-fg-muted:#6b6862;--color-border-line:#e4e1da;--color-bad:#c62828;--color-ok:#2e7d32;--accent:#2f6fd0;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-pad-xs:4px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:10px;
+--cds-font-size-title:28px;--cds-font-size-heading:18px;--cds-font-size-body:15px;--cds-font-size-caption:13px;--cds-font-weight-medium:600;--cds-dur-slow:.25s;--cds-ease-out:cubic-bezier(.2,.8,.2,1);
+--cds-surface-popover:#ffffff;--cds-border:#dddad3;--cds-shadow-popover:0 6px 20px rgba(0,0,0,.12);--cds-text-secondary:#6b6862;
+--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;--font-serif:Georgia,"Times New Roman",serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--color-bg:#1b1a18;--color-panel:#252421;--color-fg:#ecebe7;--color-fg-muted:#a29f98;--color-border-line:#3a3834;--color-bad:#ef6b6b;--color-ok:#6fcf7a;--accent:#79a7ff;
+--cds-surface-popover:#2d2b28;--cds-border:#45423d;--cds-text-secondary:#a29f98;color-scheme:dark}}
+html,body{margin:0;background:var(--color-bg)}
+body{padding:20px 16px 40px}
+.dash-skeleton{color:transparent!important;background:linear-gradient(90deg,var(--color-border-line) 25%,var(--color-panel) 50%,var(--color-border-line) 75%);background-size:200% 100%;border-radius:6px;animation:sk 1.2s linear infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.gi .upd{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+
+.gi{--band-purple:#8B5CF6;--band-green:#16A34A;--band-yellow:#EAB308;--band-red:#DC2626;font-family:var(--font-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg);max-width:1280px;margin-inline:auto}
+.gi .b-purple{--band:var(--band-purple)}.gi .b-green{--band:var(--band-green)}.gi .b-yellow{--band:var(--band-yellow)}.gi .b-red{--band:var(--band-red)}
+.gi h1{font-family:var(--font-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.gi h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.gi h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-md) 0 var(--cds-gap-sm);display:flex;gap:var(--cds-gap-sm);align-items:baseline}
+.gi h3 small{color:var(--color-fg-muted);font-weight:400;font-size:var(--cds-font-size-caption)}
+.gi .hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:var(--cds-gap-md)}
+.gi .lede{color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 0;font-variant-numeric:tabular-nums}
+.gi .lede b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.gi .note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0}
+.gi .datebox{display:flex;gap:var(--cds-gap-xs);align-items:center}
+.gi button{font:inherit;color:inherit;cursor:pointer}
+.gi .btn{font-size:var(--cds-font-size-caption);padding:var(--cds-pad-xs) var(--cds-pad-sm);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel)}
+.gi .btn:hover{border-color:var(--color-fg-muted)}
+.gi .btn[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.gi input,.gi select{font:inherit;font-size:var(--cds-font-size-caption);padding:var(--cds-pad-xs) var(--cds-pad-sm);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg)}
+.gi .banner{font-size:var(--cds-font-size-caption);border:1px solid var(--color-border-line);border-left:3px solid var(--band-yellow);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-md);background:var(--color-panel)}
+.gi a{color:inherit}
+.gi .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.gi .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--cds-gap-md)}
+.gi .kpi{display:flex;flex-direction:column;gap:var(--cds-gap-xs);text-align:left}
+.gi .kpi .k{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gi .kpi .v{font-family:var(--font-serif);font-size:var(--cds-font-size-title);font-weight:400;font-variant-numeric:tabular-nums;min-height:1.2em}
+.gi .kpi .s{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gi button.kpi:hover{border-color:var(--color-fg-muted)}
+.gi .levels-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--cds-gap-sm);margin-bottom:var(--cds-gap-md)}
+.gi .dist{display:flex;height:2.25rem;border-radius:var(--cds-radius);overflow:hidden;gap:2px;background:var(--color-bg)}
+.gi .dist .seg{all:unset;cursor:pointer;background:var(--band);color:#fff;display:flex;align-items:center;justify-content:center;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);min-width:4px;overflow:hidden;white-space:nowrap;transition:filter var(--cds-dur-slow),opacity var(--cds-dur-slow)}
+.gi .dist .seg.b-yellow{color:#3b2f00}
+.gi .dist .seg:hover{filter:brightness(1.08)}
+.gi .dist.picked .seg:not([aria-pressed=true]){opacity:.35}
+.gi .legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin-top:var(--cds-gap-md)}
+.gi .chip{display:inline-flex;align-items:center;gap:6px;font-size:var(--cds-font-size-caption);padding:var(--cds-pad-xs) var(--cds-pad-sm);border:1px solid var(--color-border-line);border-radius:999px;background:var(--color-panel)}
+.gi .chip:hover{border-color:var(--color-fg-muted)}
+.gi .chip[aria-pressed=true]{border-color:var(--band,var(--color-fg));background:color-mix(in srgb,var(--band,var(--color-fg)) 18%,var(--color-panel))}
+.gi .chip .sw{width:.7rem;height:.7rem;border-radius:3px;background:var(--band)}
+.gi .chip b{font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.gi .tabs{display:flex;gap:var(--cds-gap-xs);border-bottom:1px solid var(--color-border-line)}
+.gi .tabs button{all:unset;cursor:pointer;padding:var(--cds-pad-xs) var(--cds-pad-md);color:var(--color-fg-muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.gi .tabs button[aria-selected=true]{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.gi .toolbar{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+.gi .toolbar .grow{flex:1 1 14rem}
+.gi .toolbar .grow input{width:100%;box-sizing:border-box}
+.gi .seg-ctl{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
+.gi .seg-ctl button{all:unset;cursor:pointer;font-size:var(--cds-font-size-caption);padding:var(--cds-pad-xs) var(--cds-pad-sm)}
+.gi .seg-ctl button[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg)}
+.gi .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:var(--cds-gap-sm)}
+.gi .tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:var(--cds-pad-sm) var(--cds-pad-md);border-radius:var(--cds-radius);background:color-mix(in srgb,var(--band) 16%,var(--color-panel));border:1px solid color-mix(in srgb,var(--band) 40%,transparent);border-top:4px solid var(--band);transition:transform var(--cds-dur-slow),box-shadow var(--cds-dur-slow);min-width:0}
+.gi .tile:hover,.gi .tile:focus-visible{transform:translateY(-2px);box-shadow:0 4px 14px color-mix(in srgb,var(--band) 30%,transparent)}
+.gi .tile[aria-pressed=true]{outline:2px solid var(--band);outline-offset:1px}
+.gi .tile .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--color-fg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gi .tile .name{font-size:var(--cds-font-size-caption);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.gi .tile .num{font-family:var(--font-serif);font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;line-height:1.1}
+.gi .tile .meta{font-size:11px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.gi .detail{border-top:4px solid var(--band,var(--color-border-line))}
+.gi .detail-head{display:flex;justify-content:space-between;gap:var(--cds-gap-md);align-items:flex-start}
+.gi .detail .now{display:flex;align-items:baseline;gap:var(--cds-gap-sm);flex-wrap:wrap;margin:var(--cds-gap-sm) 0 var(--cds-gap-md)}
+.gi .detail .now .big{font-family:var(--font-serif);font-size:calc(var(--cds-font-size-title)*1.4);font-variant-numeric:tabular-nums}
+.gi .pill{font-size:var(--cds-font-size-caption);padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--band) 22%,var(--color-panel));border:1px solid var(--band)}
+.gi .x{all:unset;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 6px;color:var(--color-fg-muted)}
+.gi .chart{position:relative;min-height:240px}
+.gi .tip{position:absolute;top:0;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);padding:var(--cds-pad-xs) var(--cds-pad-sm);font-size:var(--cds-font-size-caption);display:none;white-space:nowrap;z-index:2;font-variant-numeric:tabular-nums}
+.gi .tip .d{color:var(--cds-text-secondary)}
+.gi .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--cds-gap-lg);margin-top:var(--cds-gap-md)}
+.gi .tbox{max-height:30rem;overflow:auto}
+.gi table{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.gi th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.gi th button{all:unset;cursor:pointer}
+.gi td{padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.gi .num{text-align:right}
+.gi td.code{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.gi td.fill{background:color-mix(in srgb,var(--band) 24%,transparent);font-weight:var(--cds-font-weight-medium)}
+.gi tr.click{cursor:pointer}
+.gi tr.click:hover td{background:var(--color-bg)}
+.gi tr.click:hover td.fill{background:color-mix(in srgb,var(--band) 34%,transparent)}
+.gi .muted{color:var(--color-fg-muted)}
+.gi td.st-open{background:color-mix(in srgb,var(--band-red) 14%,transparent)}
+.gi td.st-done{background:color-mix(in srgb,var(--band-green) 16%,transparent)}
+.gi td.st-wait{background:color-mix(in srgb,var(--band-yellow) 20%,transparent)}
+.gi .empty{padding:var(--cds-pad-lg);text-align:center;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+/* ===== 6X4 cut sizes (Shuttering 12MM 25KG ANCHOR) ===== */
+.gi{--cut-1:#2a78d6;--cut-2:#eb6834;--cut-3:#1baf7a;--cut-4:#eda100;--cut-5:#e87ba4}
+@media (prefers-color-scheme:dark){.gi{--cut-1:#3987e5;--cut-2:#d95926;--cut-3:#199e70;--cut-4:#c98500;--cut-5:#d55181}}
+.gi .cut{margin-top:var(--cds-gap-lg);padding-top:var(--cds-gap-lg);border-top:1px solid var(--color-border-line);display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.gi .cut[hidden]{display:none}
+.gi .cut h3{margin:0 0 var(--cds-gap-xs)}
+.gi .cut .kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.gi .cut .kpi{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-md)}
+.gi .cut .kpi.sz{border-top:4px solid var(--sz)}
+.gi .cut .two{margin-top:0}
+.gi .cut .legend{margin-top:var(--cds-gap-sm)}
+.gi .cut .legend .chip{cursor:default}
+.gi .csw{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;background:var(--sz);margin-right:6px;vertical-align:-1px}
+.gi .cut tfoot td{font-weight:var(--cds-font-weight-medium);border-top:2px solid var(--color-border-line)}
+@media (max-width:640px){.gi .hn{display:none}}
+@media (prefers-reduced-motion:no-preference){
+  .gi .enter{animation:gi-in var(--cds-dur-slow) var(--cds-ease-out) both}
+  @keyframes gi-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+.gi .fail{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);min-height:5rem}
+.gi .fail i{width:.375rem;height:.375rem;border-radius:50%;background:var(--color-bad);display:inline-block}
+/* ===== Product finder: Category → Thickness → Variety → Face → Size ===== */
+.ps{--ps-bg:var(--panel,var(--color-panel,#fff));--ps-fg:var(--fg,var(--color-fg,#1f1e1c));--ps-muted:var(--muted,var(--color-fg-muted,#6b6862));--ps-line:var(--line,var(--color-border-line,#e4e1da));--ps-acc:var(--wood,var(--accent,#9a5b24));
+  background:var(--ps-bg);border:1px solid var(--ps-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:var(--ps-fg);font-size:13px;min-width:0}
+.ps button{font:inherit;color:inherit;cursor:pointer}
+.ps-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.ps-head b{font-size:15px;font-weight:600}
+.ps-head .ps-n{color:var(--ps-muted)}
+.ps-head .ps-reset{all:unset;cursor:pointer;margin-left:auto;color:var(--ps-acc);text-decoration:underline;font-size:12px}
+.ps-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.ps-step{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ps-line);font-size:12px;color:var(--ps-muted);max-width:100%}
+.ps-step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;background:var(--ps-line);color:var(--ps-fg)}
+.ps-step b{font-weight:600;color:var(--ps-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14rem}
+.ps-step.done{cursor:pointer;border-color:color-mix(in srgb,var(--ps-acc) 45%,var(--ps-line))}
+.ps-step.done i{background:var(--ps-acc);color:#fff}
+.ps-step.done:hover{border-color:var(--ps-acc)}
+.ps-step.cur{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);color:var(--ps-fg);font-weight:600}
+.ps-step.cur i{background:var(--ps-acc);color:#fff}
+.ps-step.skip{opacity:.45}
+.ps-step.todo{opacity:.7}
+.ps-q{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-q b{color:var(--ps-fg)}
+.ps-opts{display:flex;flex-wrap:wrap;gap:6px}
+.ps-card[hidden]{display:none}
+.ps-filter{font:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--ps-line);border-radius:8px;background:transparent;color:var(--ps-fg);width:min(100%,18rem);box-sizing:border-box}
+.ps-filter:focus{outline:none;border-color:var(--ps-acc)}
+.ps-card{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);font-size:13px;font-weight:600;line-height:1.25;transition:border-color .15s,background .15s,transform .15s}
+.ps-card small{font-weight:400;font-size:11px;color:var(--ps-muted)}
+.ps-card:hover{border-color:var(--ps-acc);transform:translateY(-1px)}
+.ps-card:focus-visible,.ps-res:focus-visible,.ps-step.done:focus-visible{outline:2px solid var(--ps-acc);outline-offset:1px}
+.ps-card.was{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 14%,transparent)}
+.ps-card.none{font-weight:400;font-style:italic}
+.ps-res-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:6px}
+.ps-res{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:8px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);min-width:0}
+.ps-res:hover{border-color:var(--ps-acc)}
+.ps-res.on{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);box-shadow:inset 0 0 0 1px var(--ps-acc)}
+.ps-res .ps-t{font-weight:600;font-size:13px;line-height:1.3}
+.ps-res .ps-m{font-size:11px;color:var(--ps-muted)}
+.ps-res .ps-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.ps-found{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-found b{color:var(--ps-fg)}
+.ps-empty{font-size:12px;color:var(--ps-muted);padding:6px 0}
+</style>
+</head>
+<body>
+<div class="gi">
+  <nav class="gi-switch" aria-label="Choose stock"><span class="on">Finished goods</span><a href="https://script.google.com/a/macros/kostyply.com/s/AKfycbwF2hUxENJnempo-DbHsprPUUJHRgpEf5p_TRRYzJKy2YTwTF5b3xKc2q55aqj-0COYKw/exec?view=rm" target="_top">Raw material</a></nav>
+  <style>.gi-switch{display:inline-flex;align-self:flex-start;border:1px solid var(--color-border-line);border-radius:999px;overflow:hidden;font-size:var(--cds-font-size-caption)}.gi-switch a,.gi-switch span{padding:6px 14px;text-decoration:none;color:var(--color-fg-muted)}.gi-switch .on{background:var(--color-fg);color:var(--color-bg);font-weight:600}.gi-switch a:hover{color:var(--color-fg)}</style>
+  <header class="hero">
+    <div>
+      <h1>Finished goods stock</h1>
+      <p class="lede">Stock on <b id="ledeDay" class="dash-skeleton">loading</b> · <span class="upd">updated <span id="updated">…</span></span></p>
+    </div>
+    <div class="datebox">
+      <button class="btn" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" id="day" aria-label="Date">
+      <button class="btn" id="next" aria-label="Next day">›</button>
+      <button class="btn" id="latest">Latest</button>
+      <button class="btn" id="refresh" title="Recalculate from the latest production and dispatch entries">Update now</button>
+    </div>
+  </header>
+
+  <div class="banner" id="nocount" hidden>No opening stock entered yet, so every product starts from 0 on <b id="startDay">—</b> and some products show 0 because entries are short. Enter your physical count in the GPI IMS Inputs sheet, Opening Stock tab.</div>
+  <div class="banner" id="err" hidden></div>
+
+  <section class="kpis">
+    <div class="card kpi enter"><span class="k">Closing stock (pcs)</span><span class="v dash-skeleton" id="kClosing">—</span><span class="s"><span id="kInStock">—</span> products in stock</span></div>
+    <div class="card kpi enter"><span class="k">Produced that day (pcs)</span><span class="v dash-skeleton" id="kProduced">—</span><span class="s">All presses</span></div>
+    <div class="card kpi enter"><span class="k">Dispatched that day (pcs)</span><span class="v dash-skeleton" id="kDispatched">—</span><span class="s">All bills</span></div>
+    <button class="card kpi enter" id="goFix"><span class="k">Things to fix</span><span class="v" id="kFix">—</span><span class="s"><span id="kBelow">—</span> products short (shown as 0) · open list ›</span></button>
+  </section>
+
+  <section class="card enter">
+    <div class="levels-head"><h2>Stock levels</h2><span class="note">Click a colour to show only those products</span></div>
+    <div class="dist" id="dist"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-page="stock" aria-selected="true">Products</button>
+    <button role="tab" data-page="fix" aria-selected="false">Needs fixing (<span id="tFix">—</span>)</button>
+  </nav>
+
+  <section class="page" id="stock">
+    <div id="finder" style="margin-bottom:12px"></div>
+    <div class="toolbar">
+      <div id="cats" class="toolbar"></div>
+      <div class="grow"><input type="search" id="q" placeholder="Search code or product" aria-label="Search code or product"></div>
+      <select id="sort" aria-label="Sort"><option value="high">Highest stock first</option><option value="low">Lowest stock first</option><option value="name">Name A–Z</option><option value="moved">Most dispatched that day</option></select>
+      <div class="seg-ctl" role="group" aria-label="View"><button id="vTiles" aria-pressed="true">Tiles</button><button id="vTable" aria-pressed="false">Table</button></div>
+      <button class="btn" id="all" aria-pressed="false">Show idle products</button>
+    </div>
+
+    <article class="card detail enter" id="detail" hidden>
+      <div class="detail-head">
+        <div><div class="note" id="dCode">—</div><h2 id="dName">—</h2></div>
+        <button class="x" id="dClose" aria-label="Close">×</button>
+      </div>
+      <div class="now"><span class="big" id="dNow">—</span><span class="pill" id="dBand">—</span><span class="note" id="dWhen"></span></div>
+      <div class="two">
+        <div><p class="note">Closing stock each day. The coloured bands are the stock levels.</p><div class="chart" id="dChart"></div></div>
+        <div class="tbox"><table id="dTable"><thead><tr>
+          <th>Date</th><th class="num">Opening</th><th class="num">Produced</th><th class="num">Dispatched</th><th class="num hn">Correction</th><th class="num">Closing</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+    </article>
+
+    <div id="tiles"></div>
+    <div class="card" id="tableWrap" hidden><div class="tbox"><table id="byDate"><thead><tr>
+      <th><button data-k="code">SKU code</button></th><th><button data-k="name">Product</button></th>
+      <th class="num hn"><button data-k="opening">Opening</button></th><th class="num"><button data-k="produced">Produced</button></th>
+      <th class="num"><button data-k="dispatched">Dispatched</button></th><th class="num hn"><button data-k="corrected">Correction</button></th>
+      <th class="num"><button data-k="closing">Closing</button></th>
+    </tr></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section class="card page" id="fix" hidden>
+    <div class="levels-head">
+      <p class="note" id="fixNote"></p>
+      <div class="toolbar" id="fixTools">
+        <div class="seg-ctl" role="group" aria-label="Show"><button id="fOpen" aria-pressed="true">Open</button><button id="fAll" aria-pressed="false">All</button></div>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/1LSRzYeVEdXXhlb1rqpJp4nWvZxfJuPUN0LdwRH2pdLo/edit" target="_blank" rel="noopener" style="text-decoration:none">Open Review sheet to decide ↗</a>
+      </div>
+    </div>
+    <div class="tbox"><table id="review"><thead><tr id="fixHead"></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="note" style="text-align:center">Data: GPI Stock Report (refreshed every hour) · <a href="https://docs.google.com/spreadsheets/d/1keDVcInN0170-4_DQM5kOUtCofOSpbLk6_Y1axIp7l0/edit" target="_blank" rel="noopener">Open the Google Sheet ↗</a></p>
+</div>
+
+<script>
+// Stock level colours. Change the numbers here to move a boundary.
+const BANDS = [
+  { id: 'purple', label: '800 and above', min: 800 },
+  { id: 'green', label: '500 to 799', min: 500 },
+  { id: 'yellow', label: '200 to 499', min: 200 },
+  { id: 'red', label: 'Below 200', min: -Infinity }
+];
+const bandOf = (n) => BANDS.find((b) => n >= b.min);
+const fmt = d3.format(',');
+const niceDay = d3.utcFormat('%-d %b %Y');
+const shortDay = d3.utcFormat('%-d %b');
+const toD = (s) => new Date(s + 'T00:00:00Z');
+const addDays = (s, n) => { const d = toD(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const S = { day: null, product: null, page: 'stock', view: 'tiles', q: '', cat: '', band: '', sort: 'high', all: false, tk: 'closing', tdir: -1, fixAll: false, animated: false, opened: null };
+let DATA = null;
+
+// ---------- data ----------
+function prep(raw) {
+  const counted = {}; (raw.counted || []).forEach((k) => { counted[k] = true; });
+  const stock = raw.stock.map((r) => ({ key: r[1] + '|' + r[0], product: r[1], day: r[0], code: r[1], name: r[2], category: r[3], opening: Math.max(0, r[4]), realOpening: r[4], produced: r[5], dispatched: r[6], corrected: r[7], closing: Math.max(0, r[8]), realClosing: r[8], counted: counted[r[1] + '|' + r[0]] ? 'yes' : '' }));
+  const byDay = {}, byProduct = {}, totals = {};
+  stock.forEach((r) => {
+    (byDay[r.day] = byDay[r.day] || []).push(r);
+    (byProduct[r.product] = byProduct[r.product] || []).push(r);
+    const t = totals[r.day] || (totals[r.day] = { day: r.day, closing: 0, produced: 0, dispatched: 0, inStock: 0, belowZero: 0 });
+    t.closing += r.closing; t.produced += r.produced; t.dispatched += r.dispatched;
+    if (r.closing > 0) t.inStock++; if (r.realClosing < 0) t.belowZero++;
+  });
+  Object.values(byProduct).forEach((a) => a.sort((x, y) => (x.day < y.day ? -1 : 1)));
+  const days = Object.keys(byDay).sort();
+  const review = raw.review || [];
+  const open = review.length ? review.filter((r) => !/^(Done|Ignored|Resolved)/.test(r.status)).length : (raw.issues || []).length;
+  return { stock, byDay, byProduct, totals, days, start: days[0], end: days[days.length - 1], counted: Object.keys(counted).length > 0, review, issues: raw.issues || [], open, updated: raw.updated, skus: raw.skus || [],
+    cuts: (raw.cuts || []).map((c) => ({ day: c[0], size: c[1], code: c[2], qty: +c[3] || 0, id: c[4], bill: c[5], customer: c[6], place: c[7], vehicle: c[8], by: c[9] })) };
+}
+function load(fresh) {
+  const btn = $('refresh');
+  btn.disabled = true; btn.textContent = fresh ? 'Updating…' : 'Loading…';
+  const run = google.script.run
+    .withSuccessHandler((txt) => { const raw = JSON.parse(txt); DATA = prep(raw); $('err').hidden = !raw.note; $('err').textContent = raw.note || ''; btn.disabled = false; btn.textContent = 'Update now'; draw(); })
+    .withFailureHandler((e) => { $('err').hidden = false; $('err').textContent = 'Could not load the data: ' + (e && e.message ? e.message : e); btn.disabled = false; btn.textContent = 'Update now'; });
+  if (fresh) run.refreshNowAndGet(); else run.getDashboardData();
+}
+
+// ---------- controls ----------
+function dayNow() { if (!DATA) return null; let d = S.day; if (!d || d < DATA.start || d > DATA.end) d = DATA.end; return d; }
+function show(p) {
+  S.page = p;
+  document.querySelectorAll('.gi .page').forEach((s) => { s.hidden = s.id !== p; });
+  document.querySelectorAll('.gi .tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.page === p)));
+  draw();
+}
+document.querySelectorAll('.gi .tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.page)));
+$('goFix').addEventListener('click', () => show('fix'));
+$('day').addEventListener('change', () => { const v = $('day'); if (v.value && v.validity.valid) { S.day = v.value; draw(); } });
+const step = (n) => { const d = dayNow(); if (!d) return; const x = addDays(d, n); if (x >= DATA.start && x <= DATA.end) { S.day = x; draw(); } };
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('latest').addEventListener('click', () => { S.day = null; draw(); });
+$('refresh').addEventListener('click', () => load(true));
+$('q').addEventListener('input', (e) => { S.q = e.target.value.toLowerCase().trim(); draw(); });
+$('sort').addEventListener('change', (e) => { S.sort = e.target.value; draw(); });
+$('all').addEventListener('click', () => { S.all = !S.all; $('all').setAttribute('aria-pressed', String(S.all)); draw(); });
+const setView = (v) => { S.view = v; $('vTiles').setAttribute('aria-pressed', String(v === 'tiles')); $('vTable').setAttribute('aria-pressed', String(v === 'table')); draw(); };
+$('vTiles').addEventListener('click', () => setView('tiles'));
+$('vTable').addEventListener('click', () => setView('table'));
+const openProduct = (id) => { S.product = S.product === id ? null : id; draw(); };
+$('tiles').addEventListener('click', (e) => { const t = e.target.closest('[data-id]'); if (t) openProduct(t.dataset.id); });
+$('byDate').addEventListener('click', (e) => {
+  const h = e.target.closest('button[data-k]');
+  if (h) { S.tdir = S.tk === h.dataset.k ? -S.tdir : (h.dataset.k === 'code' || h.dataset.k === 'name' ? 1 : -1); S.tk = h.dataset.k; draw(); return; }
+  const t = e.target.closest('tr[data-id]'); if (t) openProduct(t.dataset.id);
+});
+$('dClose').addEventListener('click', () => { S.product = null; draw(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.product) { S.product = null; draw(); } });
+const pickBand = (id) => { S.band = S.band === id ? '' : id; draw(); };
+$('dist').addEventListener('click', (e) => { const b = e.target.closest('[data-band]'); if (b) pickBand(b.dataset.band); });
+$('legend').addEventListener('click', (e) => { const b = e.target.closest('[data-band]'); if (b) pickBand(b.dataset.band); });
+$('cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { S.cat = b.dataset.cat; draw(); } });
+const setFix = (all) => { S.fixAll = all; $('fOpen').setAttribute('aria-pressed', String(!all)); $('fAll').setAttribute('aria-pressed', String(all)); draw(); };
+$('fOpen').addEventListener('click', () => setFix(false));
+$('fAll').addEventListener('click', () => setFix(true));
+
+const active = (r) => S.all || r.opening || r.produced || r.dispatched || r.corrected || r.closing || r.realOpening || r.realClosing;
+const found = (r) => !S.q || (r.code + ' ' + r.name).toLowerCase().includes(S.q);
+
+// ---------- drawing ----------
+function draw() {
+  if (!DATA) return;
+  const day = dayNow();
+  const d = $('day');
+  d.min = DATA.start || ''; d.max = DATA.end || '';
+  if (d !== document.activeElement) d.value = day || '';
+  $('prev').disabled = !day || day <= DATA.start;
+  $('next').disabled = !day || day >= DATA.end;
+  const t = DATA.totals[day] || { closing: 0, produced: 0, dispatched: 0, inStock: 0, belowZero: 0 };
+  $('ledeDay').textContent = day ? niceDay(toD(day)) : '—';
+  $('updated').textContent = DATA.updated || '—';
+  $('kClosing').textContent = fmt(t.closing); $('kInStock').textContent = fmt(t.inStock);
+  $('kProduced').textContent = fmt(t.produced); $('kDispatched').textContent = fmt(t.dispatched);
+  $('kBelow').textContent = fmt(t.belowZero); $('kFix').textContent = fmt(DATA.open); $('tFix').textContent = fmt(DATA.open);
+  document.querySelectorAll('.gi .dash-skeleton').forEach((e) => e.classList.remove('dash-skeleton'));
+  $('nocount').hidden = DATA.counted || !DATA.start;
+  $('startDay').textContent = DATA.start ? niceDay(toD(DATA.start)) : '—';
+  const rows = DATA.byDay[day] || [];
+  drawLevels(rows);
+  if (S.page === 'stock') { drawCats(rows); drawList(rows); drawDetail(day); drawFinder(); }
+  if (S.page === 'fix') drawFix();
+}
+
+function drawLevels(rows) {
+  const dist = $('dist'), leg = $('legend');
+  dist.textContent = ''; leg.textContent = '';
+  dist.classList.toggle('picked', !!S.band);
+  const base = rows.filter((r) => active(r) && (!S.cat || r.category === S.cat) && found(r));
+  const n = {}; BANDS.forEach((b) => { n[b.id] = 0; });
+  base.forEach((r) => { n[bandOf(r.closing).id] += 1; });
+  BANDS.forEach((b) => {
+    if (n[b.id]) {
+      const s = el('button', 'seg b-' + b.id, String(n[b.id]));
+      s.dataset.band = b.id; s.style.flexGrow = n[b.id];
+      s.setAttribute('aria-pressed', String(S.band === b.id)); s.setAttribute('aria-label', b.label + ': ' + n[b.id] + ' products');
+      dist.appendChild(s);
+    }
+    const c = el('button', 'chip b-' + b.id);
+    c.dataset.band = b.id; c.setAttribute('aria-pressed', String(S.band === b.id));
+    c.append(el('span', 'sw'), document.createTextNode(b.label + ' '), el('b', null, String(n[b.id])));
+    leg.appendChild(c);
+  });
+  if (!base.length) dist.appendChild(el('div', 'empty', 'No products'));
+}
+
+function drawCats(rows) {
+  const box = $('cats'); box.textContent = '';
+  const base = rows.filter((r) => active(r) && (!S.band || bandOf(r.closing).id === S.band) && found(r));
+  const n = d3.rollup(base, (v) => v.length, (r) => r.category);
+  [['', 'All', base.length]].concat(['Door', 'Plywood', 'Blockboard', 'Shuttering'].map((c) => [c, c, n.get(c) || 0])).forEach(([id, label, count]) => {
+    const b = el('button', 'chip'); b.dataset.cat = id; b.setAttribute('aria-pressed', String(S.cat === id));
+    b.append(document.createTextNode(label + ' '), el('b', null, String(count)));
+    box.appendChild(b);
+  });
+}
+
+function sorted(list) {
+  const by = {
+    high: (a, b) => b.closing - a.closing || a.name.localeCompare(b.name),
+    low: (a, b) => a.closing - b.closing || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name),
+    moved: (a, b) => b.dispatched - a.dispatched || b.closing - a.closing
+  }[S.sort];
+  return list.slice().sort(by);
+}
+
+function drawList(rows) {
+  const tiles = $('tiles'), wrap = $('tableWrap'), tb = $('byDate').tBodies[0];
+  tiles.hidden = S.view !== 'tiles'; wrap.hidden = S.view !== 'table';
+  tiles.textContent = ''; tb.textContent = '';
+  const list = rows.filter((r) => active(r) && (!S.cat || r.category === S.cat) && (!S.band || bandOf(r.closing).id === S.band) && found(r));
+  if (!list.length) { (S.view === 'tiles' ? tiles : tb).appendChild(S.view === 'tiles' ? el('div', 'card empty', 'No products match these filters.') : (() => { const tr = el('tr'), td = el('td', 'empty', 'No products match these filters.'); td.colSpan = 7; tr.appendChild(td); return tr; })()); return; }
+  if (S.view === 'tiles') {
+    const groups = S.cat ? [[S.cat, list]] : ['Door', 'Plywood', 'Blockboard', 'Shuttering'].map((c) => [c, list.filter((r) => r.category === c)]).filter((g) => g[1].length);
+    groups.forEach(([cat, items]) => {
+      const h = el('h3', null, cat + ' '); h.appendChild(el('small', null, items.length + ' products · ' + fmt(d3.sum(items, (r) => r.closing)) + ' pcs'));
+      const grid = el('div', 'tiles');
+      sorted(items).forEach((r) => {
+        const b = bandOf(r.closing);
+        const t = el('button', 'tile b-' + b.id + (S.animated ? '' : ' enter'));
+        t.dataset.id = r.product; t.setAttribute('aria-pressed', String(S.product === r.product));
+        t.setAttribute('aria-label', r.name + ', ' + fmt(r.closing) + ' pieces');
+        const moves = [r.produced ? '+' + fmt(r.produced) + ' made' : '', r.dispatched ? '−' + fmt(r.dispatched) + ' sent' : '', r.corrected ? (r.corrected > 0 ? '+' : '−') + fmt(Math.abs(r.corrected)) + ' corr.' : ''].filter(Boolean).join(' · ');
+        t.append(el('div', 'code', r.code), el('div', 'name', r.name), el('div', 'num', fmt(r.closing)), el('div', 'meta', moves || b.label));
+        grid.appendChild(t);
+      });
+      tiles.append(h, grid);
+    });
+    S.animated = true;
+  } else {
+    const k = S.tk, dir = S.tdir;
+    list.slice().sort((a, b) => (typeof a[k] === 'number' ? (a[k] - b[k]) * dir : String(a[k]).localeCompare(String(b[k])) * dir)).forEach((r) => {
+      const tr = el('tr', 'click'); tr.dataset.id = r.product;
+      tr.append(el('td', 'code', r.code), el('td', null, r.name), el('td', 'num hn', fmt(r.opening)), el('td', 'num', fmt(r.produced)),
+        el('td', 'num', fmt(r.dispatched)), el('td', 'num hn', fmt(r.corrected)), el('td', 'num fill b-' + bandOf(r.closing).id, fmt(r.closing)));
+      tb.appendChild(tr);
+    });
+  }
+}
+
+function drawDetail(day) {
+  const box = $('detail'), hist = S.product ? DATA.byProduct[S.product] : null;
+  if (!hist || !hist.length) { box.hidden = true; S.opened = null; return; }
+  const now = hist.find((r) => r.day === day) || hist[hist.length - 1];
+  const b = bandOf(now.closing);
+  box.className = 'card detail b-' + b.id; box.hidden = false;
+  $('dCode').textContent = now.code + ' · ' + now.category;
+  $('dName').textContent = now.name;
+  $('dNow').textContent = fmt(now.closing);
+  $('dBand').textContent = b.label;
+  $('dWhen').textContent = 'pcs at the end of ' + niceDay(toD(now.day)) + (now.realClosing < 0 ? ' · short by ' + fmt(-now.realClosing) + ' pcs (entries missing), so it shows 0' : '');
+  const tb = $('dTable').tBodies[0]; tb.textContent = '';
+  hist.slice().reverse().forEach((r) => {
+    const tr = el('tr');
+    tr.append(el('td', null, niceDay(toD(r.day)) + (r.counted ? ' (count)' : '')), el('td', 'num', fmt(r.opening)), el('td', 'num', fmt(r.produced)),
+      el('td', 'num', fmt(r.dispatched)), el('td', 'num hn', fmt(r.corrected)), el('td', 'num fill b-' + bandOf(r.closing).id, fmt(r.closing)));
+    tb.appendChild(tr);
+  });
+  drawChart($('dChart'), hist, now.day);
+  drawCuts(now, hist);
+  if (S.opened !== S.product) { S.opened = S.product; box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+}
+
+// ---------- 6X4 cut sizes (Shuttering 12MM 25KG ANCHOR) ----------
+// We make only 6X4. 6X1, 6X1.5, 6X2, 6X2.5 and 6X3 are cut from it at dispatch, so the report takes their
+// dispatches from the 6X4 stock and lists the size actually sent (report tab "6X4 Size Dispatch").
+const CUT_BASE = 'SH-12-25K-PF-ANC-6X4';
+const CUT_ORDER = ['6X1', '6X1.5', '6X2', '6X2.5', '6X3'];
+const cutVar = (s) => 'var(--cut-' + (CUT_ORDER.indexOf(s) + 1) + ')';
+const cutSwatch = (s) => { const w = el('i', 'csw'); w.style.setProperty('--sz', cutVar(s)); return w; };
+function drawCuts(now, hist) {
+  let box = $('dCut');
+  if (String(now.code).split(' / ').indexOf(CUT_BASE) === -1) { if (box) box.hidden = true; return; }
+  if (!box) { box = el('section', 'cut'); box.id = 'dCut'; $('detail').appendChild(box); }
+  box.hidden = false; box.textContent = '';
+  const cuts = DATA.cuts || [];
+  const head = el('div');
+  head.append(el('h3', null, 'Sizes cut from this 6X4 and dispatched'),
+    el('p', 'note', 'We make only 6X4. 6X1, 6X1.5, 6X2, 6X2.5 and 6X3 are cut from it, so every piece sent in these sizes is taken from this 6X4 stock' +
+      (DATA.start ? ' (from ' + niceDay(toD(DATA.start)) + ')' : '') + '. The size actually sent is kept below.'));
+  box.append(head);
+  if (!cuts.length) { box.append(el('p', 'empty', 'No 6X1, 6X1.5, 6X2, 6X2.5 or 6X3 dispatch yet.')); return; }
+
+  const bySize = {}, byDay = {}, bills = {}, custs = {};
+  CUT_ORDER.forEach((s) => { bySize[s] = 0; });
+  cuts.forEach((c) => {
+    const bill = c.bill || c.id, who = c.customer || '-';
+    bySize[c.size] = (bySize[c.size] || 0) + c.qty;
+    const d = byDay[c.day] || (byDay[c.day] = { day: c.day, total: 0 });
+    d[c.size] = (d[c.size] || 0) + c.qty; d.total += c.qty;
+    const k = custs[who] || (custs[who] = { name: who, place: c.place, bills: {}, total: 0 });
+    k[c.size] = (k[c.size] || 0) + c.qty; k.total += c.qty;
+    if (bill) { bills[bill] = true; k.bills[bill] = true; }
+  });
+  const total = d3.sum(cuts, (c) => c.qty), sent = d3.sum(hist, (r) => r.dispatched);
+  const days = Object.values(byDay).sort((a, b) => (a.day < b.day ? -1 : 1));
+  const plural = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
+  const cell = (n) => (n ? el('td', 'num', fmt(n)) : el('td', 'num muted', '–'));
+  const kpi = (k, v, s, size) => {
+    const d = el('div', 'kpi' + (size ? ' sz' : ''));
+    if (size) d.style.setProperty('--sz', cutVar(size));
+    d.append(el('span', 'k', k), el('span', 'v', v), el('span', 's', s));
+    return d;
+  };
+
+  // Overall summary, then the total of each size
+  const sum = el('div', 'kpis');
+  sum.append(
+    kpi('Taken from 6X4 for cut sizes', fmt(total), 'pcs · ' + plural(days.length, 'day') + ' · ' + plural(Object.keys(bills).length, 'bill') + ' · ' + plural(Object.keys(custs).length, 'customer')),
+    kpi('Sent as full 6X4', fmt(Math.max(0, sent - total)), 'pcs'),
+    kpi('All dispatch from this 6X4 stock', fmt(sent), 'pcs (cut sizes + full 6X4)'));
+  const per = el('div', 'kpis');
+  CUT_ORDER.forEach((s) => per.append(kpi(s, fmt(bySize[s]), total ? Math.round(bySize[s] / total * 100) + '% of cut sizes' : '', s)));
+  box.append(sum, per);
+
+  // Chart + date-wise table (rows = dates, columns = sizes)
+  const two = el('div', 'two');
+  const left = el('div'), ch = el('div', 'chart'), lg = el('div', 'legend');
+  CUT_ORDER.forEach((s) => { const c = el('span', 'chip'); c.append(cutSwatch(s), document.createTextNode(s + ' '), el('b', null, fmt(bySize[s]))); lg.append(c); });
+  left.append(el('p', 'note', 'Pieces sent each day, by size.'), ch, lg);
+  const right = el('div', 'tbox'), t = el('table');
+  const thd = t.createTHead().insertRow(), tb = t.createTBody(), tf = t.createTFoot().insertRow();
+  thd.append(el('th', null, 'Date')); CUT_ORDER.forEach((s) => thd.append(el('th', 'num', s))); thd.append(el('th', 'num', 'Total'));
+  days.slice().reverse().forEach((d) => {
+    const tr = tb.insertRow();
+    tr.append(el('td', null, niceDay(toD(d.day))));
+    CUT_ORDER.forEach((s) => tr.append(cell(d[s] || 0)));
+    tr.append(el('td', 'num', fmt(d.total)));
+  });
+  tf.append(el('td', null, 'Total')); CUT_ORDER.forEach((s) => tf.append(cell(bySize[s]))); tf.append(el('td', 'num', fmt(total)));
+  right.append(t);
+  two.append(left, right);
+  box.append(two);
+  drawCutChart(ch, days);
+
+  // By customer
+  const ct = el('table'), chd = ct.createTHead().insertRow(), cb = ct.createTBody();
+  chd.append(el('th', null, 'Customer'), el('th', null, 'Location'), el('th', 'num', 'Bills'));
+  CUT_ORDER.forEach((s) => chd.append(el('th', 'num', s))); chd.append(el('th', 'num', 'Total'));
+  Object.values(custs).sort((a, b) => b.total - a.total).forEach((k) => {
+    const tr = cb.insertRow();
+    tr.append(el('td', null, k.name), el('td', null, k.place || ''), el('td', 'num', fmt(Object.keys(k.bills).length)));
+    CUT_ORDER.forEach((s) => tr.append(cell(k[s] || 0)));
+    tr.append(el('td', 'num', fmt(k.total)));
+  });
+  const cbox = el('div', 'tbox'); cbox.append(ct);
+  const cw = el('div'); cw.append(el('p', 'note', 'By customer'), cbox);
+
+  // Every dispatch line, newest first
+  const dt = el('table'), dhd = dt.createTHead().insertRow(), db = dt.createTBody();
+  [['Date'], ['Size sent'], ['Pcs', 'num'], ['Bill No'], ['Customer'], ['Location'], ['Vehicle No'], ['Dispatch ID'], ['Dispatched by']]
+    .forEach(([h, c]) => dhd.append(el('th', c || null, h)));
+  cuts.slice().reverse().forEach((c) => {
+    const tr = db.insertRow(), sz = el('td');
+    sz.append(cutSwatch(c.size), document.createTextNode(c.size));
+    tr.append(el('td', null, niceDay(toD(c.day))), sz, el('td', 'num', fmt(c.qty)), el('td', null, c.bill), el('td', null, c.customer),
+      el('td', null, c.place), el('td', null, c.vehicle), el('td', 'code', c.id), el('td', null, c.by));
+  });
+  const dbox = el('div', 'tbox'); dbox.append(dt);
+  const dw = el('div'); dw.append(el('p', 'note', 'Every dispatch (newest first)'), dbox);
+  box.append(cw, dw);
+}
+
+function drawCutChart(box, days) {
+  box.textContent = '';
+  const W = box.clientWidth || 600, H = 240, M = { t: 12, r: 8, b: 26, l: 46 };
+  const x = d3.scaleBand().domain(days.map((d) => d.day)).range([M.l, W - M.r]).padding(0.3);
+  const y = d3.scaleLinear().domain([0, d3.max(days, (d) => d.total) || 1]).nice(4).range([H - M.b, M.t]);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Cut-size pieces sent each day, stacked by size');
+  const ticks = y.ticks(4);
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--color-border-line)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', M.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end')
+    .style('font-size', '11px').style('fill', 'var(--color-fg-muted)').text((v) => fmt(v));
+  const every = Math.max(1, Math.ceil(days.length / Math.max(1, Math.floor((W - M.l - M.r) / 60))));
+  svg.append('g').selectAll('text').data(days.filter((d, i) => i % every === 0)).join('text').attr('x', (d) => x(d.day) + x.bandwidth() / 2).attr('y', H - 8)
+    .attr('text-anchor', 'middle').style('font-size', '11px').style('fill', 'var(--color-fg-muted)').text((d) => shortDay(toD(d.day)));
+  const bw = Math.min(x.bandwidth(), 56), off = (x.bandwidth() - bw) / 2;
+  const tip = el('div', 'tip'); box.appendChild(tip);
+  days.forEach((d) => {
+    const g = svg.append('g');
+    let acc = 0;
+    CUT_ORDER.forEach((s) => {
+      const q = d[s] || 0;
+      if (!q) return;
+      const top = y(acc + q), bot = y(acc) - (acc > 0 ? 2 : 0);   // 2px gap between stacked sizes
+      g.append('rect').attr('x', x(d.day) + off).attr('width', bw).attr('y', top).attr('height', Math.max(1, bot - top)).style('fill', cutVar(s));
+      acc += q;
+    });
+    g.append('rect').attr('x', x(d.day)).attr('width', x.bandwidth()).attr('y', M.t).attr('height', H - M.b - M.t).style('fill', 'transparent')
+      .on('mouseenter', () => {
+        tip.textContent = '';
+        tip.append(el('div', null, niceDay(toD(d.day))));
+        CUT_ORDER.forEach((s) => { if (d[s]) { const r = el('div', 'd'); r.append(cutSwatch(s), document.createTextNode(s + ': ' + fmt(d[s]) + ' pcs')); tip.append(r); } });
+        tip.append(el('div', null, 'Total ' + fmt(d.total) + ' pcs'));
+        tip.style.display = 'block';
+        const tw = tip.offsetWidth, rx = x(d.day) + x.bandwidth() + 8;
+        tip.style.left = Math.max(0, rx + tw > W ? x(d.day) - tw - 8 : rx) + 'px';
+      })
+      .on('mouseleave', () => { tip.style.display = 'none'; });
+  });
+}
+
+function drawChart(box, hist, day) {
+  box.textContent = '';
+  const W = box.clientWidth || 600, H = 240, fy = d3.format(',');
+  const lo = Math.min(0, d3.min(hist, (r) => r.closing)), hi = Math.max(1, d3.max(hist, (r) => r.closing));
+  const y0 = d3.scaleLinear().domain([lo, hi]).nice(5), ticks = y0.ticks(5);
+  const meas = el('span'); meas.style.cssText = 'position:absolute;visibility:hidden;font-size:12px'; document.body.appendChild(meas);
+  const tw = (s) => { meas.textContent = s; return meas.getBoundingClientRect().width; };
+  const M = { t: 10, r: 22 + tw(fy(hist[hist.length - 1].closing)), b: 26, l: Math.ceil(d3.max(ticks, (v) => tw(fy(v)))) + 10 };
+  meas.remove();
+  const x = d3.scalePoint().domain(hist.map((r) => r.day)).range([M.l, W - M.r]).padding(0.3);
+  const y = y0.range([H - M.b, M.t]), dom = y.domain();
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Closing stock each day');
+  [[800, Infinity, 'purple'], [500, 800, 'green'], [200, 500, 'yellow'], [-Infinity, 200, 'red']].forEach(([a, b2, c]) => {
+    const top = Math.min(b2, dom[1]), bot = Math.max(a, dom[0]); if (top <= bot) return;
+    svg.append('rect').attr('class', 'b-' + c).attr('x', M.l).attr('width', W - M.l - M.r).attr('y', y(top)).attr('height', y(bot) - y(top)).style('fill', 'var(--band)').style('opacity', 0.12);
+  });
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--color-border-line)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', M.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').style('font-size', '12px').style('fill', 'var(--color-fg-muted)').text((v) => fy(v));
+  const every = Math.max(1, Math.ceil(hist.length / Math.max(2, Math.floor((W - M.l - M.r) / 60))));
+  svg.append('g').selectAll('text').data(hist.filter((r, i) => i % every === 0)).join('text')
+    .attr('x', (r) => x(r.day)).attr('y', H - 8).attr('text-anchor', 'middle').style('font-size', '12px').style('fill', 'var(--color-fg-muted)').text((r) => shortDay(toD(r.day)));
+  svg.append('path').datum(hist).attr('d', d3.area().x((r) => x(r.day)).y0(y(Math.max(0, dom[0]))).y1((r) => y(r.closing)).curve(d3.curveMonotoneX)).style('fill', 'var(--accent)').style('opacity', 0.12);
+  svg.append('path').datum(hist).attr('d', d3.line().x((r) => x(r.day)).y((r) => y(r.closing)).curve(d3.curveMonotoneX)).style('fill', 'none').style('stroke', 'var(--accent)').style('stroke-width', 2);
+  const sel = hist.find((r) => r.day === day);
+  if (sel) {
+    svg.append('line').attr('x1', x(sel.day)).attr('x2', x(sel.day)).attr('y1', M.t).attr('y2', H - M.b).style('stroke', 'var(--color-fg-muted)').style('stroke-dasharray', '3 3');
+    svg.append('circle').attr('class', 'b-' + bandOf(sel.closing).id).attr('cx', x(sel.day)).attr('cy', y(sel.closing)).attr('r', 5).style('fill', 'var(--band)').style('stroke', 'var(--color-panel)').style('stroke-width', 2);
+  }
+  const last = hist[hist.length - 1];
+  svg.append('text').attr('x', x(last.day) + 8).attr('y', y(last.closing)).attr('dy', '0.32em').style('font-size', '12px').style('fill', 'var(--color-fg)').text(fy(last.closing));
+  const tip = el('div', 'tip'); box.appendChild(tip);
+  const dot = svg.append('circle').attr('r', 4).style('fill', 'var(--accent)').style('display', 'none');
+  const nearest = (mx) => hist.reduce((a, b2) => (Math.abs(x(b2.day) - mx) < Math.abs(x(a.day) - mx) ? b2 : a));
+  svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).style('fill', 'transparent')
+    .on('mousemove', (ev) => {
+      const r = nearest(d3.pointer(ev)[0]);
+      dot.style('display', null).attr('cx', x(r.day)).attr('cy', y(r.closing));
+      tip.textContent = '';
+      tip.append(el('div', 'd', niceDay(toD(r.day))), el('div', null, 'Closing ' + fmt(r.closing) + ' pcs'), el('div', 'd', '+' + fmt(r.produced) + ' made · −' + fmt(r.dispatched) + ' sent' + (r.corrected ? ' · ' + fmt(r.corrected) + ' corr.' : '')));
+      tip.style.display = 'block';
+      tip.style.left = Math.min(Math.max(0, x(r.day) + 12), W - tip.offsetWidth) + 'px';
+      tip.style.top = Math.max(0, y(r.closing) - tip.offsetHeight - 8) + 'px';
+    })
+    .on('mouseleave', () => { tip.style.display = 'none'; dot.style('display', 'none'); })
+    .on('click', (ev) => { S.day = nearest(d3.pointer(ev)[0]).day; draw(); });
+}
+
+function drawFix() {
+  const head = $('fixHead'), tb = $('review').tBodies[0];
+  head.textContent = ''; tb.textContent = '';
+  const useReview = DATA.review.length > 0;
+  $('fixTools').hidden = !useReview;
+  $('fixNote').textContent = useReview
+    ? 'Every entry that did not match a product, with a suggested fix. Decide in the Review sheet; the stock updates by itself after that.'
+    : 'Entries that could not be counted, biggest first. They stay out of the stock until fixed.';
+  const cols = useReview ? ['#', 'Found in', 'Entered as', 'Problem', 'Suggestion', 'Pieces', 'Decision', 'Status'] : ['Where', 'Item', 'Problem', 'Pieces', 'Times', 'Last date', 'What to do'];
+  cols.forEach((c) => head.appendChild(el('th', c === 'Pieces' || c === 'Times' ? 'num' : null, c)));
+  const one = (text) => { const tr = el('tr'), td = el('td', 'empty', text); td.colSpan = cols.length; tr.appendChild(td); tb.appendChild(tr); };
+  if (useReview) {
+    const list = DATA.review.filter((r) => S.fixAll || !/^(Done|Ignored|Resolved)/.test(r.status));
+    if (!list.length) return one('Nothing open. Everything has been decided.');
+    list.forEach((r) => {
+      const cls = /^(Done|Resolved)/.test(r.status) ? 'st-done' : /^(Waiting|Ignored)/.test(r.status) ? 'st-wait' : 'st-open';
+      const tr = el('tr');
+      tr.append(el('td', null, r.id), el('td', null, r.found), el('td', null, r.entered), el('td', null, r.problem), el('td', null, r.suggestion + (r.match ? ' (' + r.match + '% match)' : '')),
+        el('td', 'num', fmt(r.qty)), el('td', null, r.decision), el('td', cls, r.status));
+      tb.appendChild(tr);
+    });
+    return;
+  }
+  if (!DATA.issues.length) return one('Nothing to fix.');
+  DATA.issues.forEach((r) => {
+    const tr = el('tr');
+    tr.append(el('td', null, r.source), el('td', null, r.item), el('td', null, r.why), el('td', 'num', fmt(r.qty)), el('td', 'num', fmt(r.times)), el('td', null, r.last ? niceDay(toD(r.last)) : '—'), el('td', null, r.next));
+    tb.appendChild(tr);
+  });
+}
+
+/* ===== Product finder: Category → Thickness → Variety → Face → Size (same on every IMS page) ===== */
+var ProductSteps = (function () {
+  var STAGES = [
+    { key: 'category', label: 'Category' },
+    { key: 'thickness', label: 'Thickness' },
+    { key: 'variety', label: 'Variety' },
+    { key: 'face', label: 'Face' },
+    { key: 'size', label: 'Size' }
+  ];
+  var HAS = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(s) { var m = String(s).match(/[0-9]+(\.[0-9]+)?/); return m ? parseFloat(m[0]) : Infinity; }
+  // Category and size keep the product master's own order; thickness goes thin → thick; variety and face A → Z
+  var ORDER = {
+    thickness: function (a, b) { return num(a) - num(b) || a.localeCompare(b); },
+    variety: function (a, b) { return a.localeCompare(b); },
+    face: function (a, b) { return a.localeCompare(b); }
+  };
+  return function (box, opts) {
+    var sel = {};        // stage key -> chosen value ('' means "None")
+    var was = {};        // values chosen before going back, highlighted so they are easy to pick again
+    var picked = null;   // product shown as the match
+    var lastAuto = null; // the single match already opened, so a refresh does not open it again
+    var all = [];
+    box.classList.add('ps');
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Find a product step by step');
+
+    function val(it, k) { return String(it.v[k] == null ? '' : it.v[k]).trim(); }
+    function dropFrom(i) { for (var j = i; j < STAGES.length; j++) delete sel[STAGES[j].key]; }
+    function state() {
+      var rest = all, skipped = {}, cur = -1, options = [];
+      for (var i = 0; i < STAGES.length; i++) {
+        var k = STAGES[i].key;
+        if (HAS(sel, k)) {
+          var chosen = sel[k];
+          var next = rest.filter(function (it) { return val(it, k) === chosen; });
+          if (!next.length) { dropFrom(i); return state(); } // the chosen value is gone after a data refresh
+          rest = next;
+          continue;
+        }
+        var count = {}, order = [];
+        rest.forEach(function (it) { var v = val(it, k); if (!HAS(count, v)) { count[v] = 0; order.push(v); } count[v]++; });
+        var real = order.filter(function (v) { return v !== ''; });
+        if (!real.length) { skipped[k] = true; continue; } // no product here has this attribute: skip the step
+        if (ORDER[k]) real.sort(ORDER[k]);
+        options = real.map(function (v) { return { v: v, n: count[v] }; });
+        if (HAS(count, '')) options.push({ v: '', n: count[''], none: true });
+        cur = i;
+        break;
+      }
+      return { rest: rest, skipped: skipped, cur: cur, options: options };
+    }
+    function render() {
+      var s = state(), anyChosen = Object.keys(sel).length > 0;
+      var html = '<div class="ps-head"><b>Find a product</b><span class="ps-n">' + s.rest.length + ' of ' + all.length + ' products match</span>' +
+        (anyChosen ? '<button type="button" class="ps-reset" data-act="reset">Start again</button>' : '') + '</div>';
+      html += '<ol class="ps-steps">' + STAGES.map(function (st, i) {
+        var k = st.key, has = HAS(sel, k);
+        var cls = has ? 'done' : s.skipped[k] ? 'skip' : i === s.cur ? 'cur' : 'todo';
+        var shown = has ? (sel[k] === '' ? 'None' : sel[k]) : s.skipped[k] ? '—' : '';
+        var inner = '<i>' + (i + 1) + '</i>' + h(st.label) + (shown ? ' <b>' + h(shown) + '</b>' : '');
+        return '<li>' + (has
+          ? '<button type="button" class="ps-step done" data-step="' + i + '" title="Change ' + h(st.label.toLowerCase()) + '">' + inner + '</button>'
+          : '<span class="ps-step ' + cls + '"' + (i === s.cur ? ' aria-current="step"' : '') + '>' + inner + '</span>') + '</li>';
+      }).join('') + '</ol>';
+      if (s.cur > -1) {
+        var st = STAGES[s.cur];
+        picked = null;
+        html += '<p class="ps-q">Choose <b>' + h(st.label.toLowerCase()) + '</b>' + (anyChosen ? ' · tap a step above to change it' : '') + '</p>' +
+          (s.options.length > 20 ? '<input class="ps-filter" type="search" autocomplete="off" placeholder="Type to find a ' + h(st.label.toLowerCase()) + ' (' + s.options.length + ' options)" aria-label="Find a ' + h(st.label.toLowerCase()) + '">' : '') +
+          '<div class="ps-opts" role="group" aria-label="' + h(st.label) + '">' + s.options.map(function (o) {
+            return '<button type="button" class="ps-card' + (o.none ? ' none' : '') + (HAS(was, st.key) && was[st.key] === o.v ? ' was' : '') + '" data-v="' + h(o.v) + '">' +
+              h(o.none ? 'None' : o.v) + ' <small>' + o.n + '</small></button>';
+          }).join('') + '</div>';
+      } else if (!s.rest.length) {
+        html += '<div class="ps-empty">No product matches. Change a step above.</div>';
+      } else {
+        if (s.rest.length === 1) picked = s.rest[0].id;
+        else if (picked && !s.rest.some(function (it) { return it.id === picked; })) picked = null;
+        html += '<p class="ps-found">' + (s.rest.length === 1 ? 'Found <b>1 product</b>' : 'Found <b>' + s.rest.length + ' products</b> with these choices — pick one') + '</p>' +
+          '<div class="ps-res-list">' + s.rest.map(function (it) {
+            return '<button type="button" class="ps-res' + (it.id === picked ? ' on' : '') + '" data-id="' + h(it.id) + '">' +
+              '<span class="ps-t">' + h(it.title) + '</span>' + (it.meta ? '<span class="ps-m">' + h(it.meta) + '</span>' : '') +
+              (it.qty != null ? '<span class="ps-v">' + h(it.qty) + '</span>' : '') + '</button>';
+          }).join('') + '</div>';
+      }
+      box.innerHTML = html;
+      if (s.cur === -1 && s.rest.length === 1) {
+        if (lastAuto !== picked) { lastAuto = picked; if (opts.onPick) opts.onPick(picked, true); }
+      } else if (s.cur !== -1) lastAuto = null;
+    }
+    function focusFirst() {
+      var b = box.querySelector('.ps-card, .ps-res.on, .ps-res');
+      if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t || !box.contains(t)) return;
+      if (t.getAttribute('data-act') === 'reset') {
+        sel = {}; was = {}; picked = null; lastAuto = null; render(); focusFirst();
+        if (opts.onReset) opts.onReset();
+        return;
+      }
+      if (t.hasAttribute('data-step')) { // go back: forget this step and every step after it
+        var i = +t.getAttribute('data-step');
+        was = {};
+        for (var j = i; j < STAGES.length; j++) { var k = STAGES[j].key; if (HAS(sel, k)) was[k] = sel[k]; }
+        dropFrom(i); picked = null; lastAuto = null; render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-v')) {
+        var s = state();
+        if (s.cur < 0) return;
+        sel[STAGES[s.cur].key] = t.getAttribute('data-v');
+        render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-id')) {
+        picked = t.getAttribute('data-id'); lastAuto = picked; render();
+        if (opts.onPick) opts.onPick(picked, false);
+      }
+    });
+    box.addEventListener('input', function (e) { // long lists (e.g. door sizes): type to narrow the cards
+      if (!e.target.classList || !e.target.classList.contains('ps-filter')) return;
+      var q = e.target.value.toLowerCase().replace(/\s+/g, '');
+      Array.prototype.forEach.call(box.querySelectorAll('.ps-card'), function (c) {
+        c.hidden = q && c.getAttribute('data-v').toLowerCase().replace(/\s+/g, '').indexOf(q) < 0;
+      });
+    });
+    var api = {
+      refresh: function () { all = (opts.items() || []).filter(function (it) { return it && it.id; }); render(); },
+      reset: function () { sel = {}; was = {}; picked = null; lastAuto = null; render(); },
+      selection: function () { var o = {}; Object.keys(sel).forEach(function (k) { o[k] = sel[k]; }); return o; }
+    };
+    api.refresh();
+    return api;
+  };
+})();
+
+// FG attributes come from the product master New SKU → FINISH GOODS (CATEGORY | THICKNESS | VARIETY | GLUE | FACE | SIZE | SKU)
+let FINDER = null;
+function finderItems() {
+  if (!DATA) return [];
+  const day = dayNow(), today = {}, seen = {}, out = [];
+  (DATA.byDay[day] || []).forEach((r) => { today[r.product] = r; });
+  (DATA.skus || []).forEach((s) => {
+    const code = String(s[6] || '').trim();
+    if (!code || seen[code] || !DATA.byProduct[code]) return;
+    seen[code] = true;
+    const hist = DATA.byProduct[code], r = today[code] || hist[hist.length - 1];
+    out.push({ id: code, v: { category: s[0], thickness: s[1], variety: s[2], face: s[4], size: s[5] },
+      title: r.name, meta: code + (s[3] ? ' · ' + s[3] : ''), qty: fmt(r.closing) + ' pcs' + (r.realClosing < 0 ? ' (short)' : '') });
+  });
+  return out;
+}
+function drawFinder() {
+  if (!FINDER) FINDER = ProductSteps($('finder'), { items: finderItems, onPick: (id) => { S.product = id; draw(); } });
+  else FINDER.refresh();
+}
+
+let lastW = 0;
+new ResizeObserver(() => { const w = $('dChart').clientWidth; if (w && w !== lastW && !$('detail').hidden) { lastW = w; draw(); } }).observe(document.querySelector('.gi'));
+load(false);
+setInterval(() => load(false), 15 * 60 * 1000);   // re-reads the sheet every 15 minutes
+</script>
+</body>
+</html>

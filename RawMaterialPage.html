@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPI Raw Material Stock</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#ffffff;--fg:#1f1e1c;--muted:#6b6862;--line:#e4e1da;--wood:#9a5b24;--wood-soft:#f3e7da;
+--pos:#16A34A;--zero:#9b978f;--neg:#DC2626;--gA:#15803d;--gB:#b45309;--gC:#475569;
+--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:20px;--radius:10px;
+--fs-title:28px;--fs-head:18px;--fs-body:15px;--fs-cap:13px;--fw-med:600;
+--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;--font-serif:Georgia,"Times New Roman",serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1a18;--panel:#252421;--fg:#ecebe7;--muted:#a29f98;--line:#3a3834;--wood:#e0a46a;--wood-soft:#3a2d20;
+--pos:#5fcf72;--zero:#8a867e;--neg:#ef6b6b;--gA:#5fcf72;--gB:#f0b35a;--gC:#a8b4c4;color-scheme:dark}}
+html,body{margin:0;background:var(--bg)}
+[hidden]{display:none!important}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+body{padding:20px 16px 48px}
+.rm{font-family:var(--font-sans);color:var(--fg);display:flex;flex-direction:column;gap:var(--gap-lg);max-width:1280px;margin-inline:auto;font-size:var(--fs-body)}
+.rm h1{font-family:var(--font-serif);font-weight:400;font-size:var(--fs-title);margin:0}
+.rm h2{font-size:var(--fs-head);font-weight:var(--fw-med);margin:0}
+.rm h3{font-size:var(--fs-body);font-weight:var(--fw-med);margin:var(--gap-md) 0 var(--gap-sm);display:flex;gap:var(--gap-sm);align-items:baseline}
+.rm h3 small{color:var(--muted);font-weight:400;font-size:var(--fs-cap)}
+.rm a{color:inherit}
+.rm button{font:inherit;color:inherit;cursor:pointer}
+.sk{color:transparent!important;background:linear-gradient(90deg,var(--line) 25%,var(--panel) 50%,var(--line) 75%);background-size:200% 100%;border-radius:6px;animation:sk 1.2s linear infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.note{font-size:var(--fs-cap);color:var(--muted);margin:0}
+.center{text-align:center}
+.num{font-variant-numeric:tabular-nums}
+/* switch */
+.switch{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:var(--fs-cap);background:var(--panel)}
+.switch a,.switch span{padding:6px 14px;text-decoration:none;color:var(--muted)}
+.switch a:hover{color:var(--fg)}
+.switch .on{background:var(--wood);color:#fff;font-weight:var(--fw-med)}
+/* header */
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:var(--gap-md)}
+.lede{color:var(--muted);margin:var(--gap-xs) 0 0}
+.lede b{color:var(--fg);font-weight:var(--fw-med)}
+.datebox{display:flex;gap:var(--gap-xs);align-items:center;flex-wrap:wrap}
+.btn{font-size:var(--fs-cap);padding:5px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.btn:hover{border-color:var(--muted)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.on{border-color:var(--wood);background:var(--wood-soft);color:var(--fg)}
+.rm input,.rm select{font:inherit;font-size:var(--fs-cap);padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--fg)}
+.banner{font-size:var(--fs-cap);border:1px solid var(--line);border-left:3px solid #EAB308;border-radius:var(--radius);padding:8px 12px;background:var(--panel)}
+.banner.bad{border-left-color:var(--neg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--gap-sm);margin-bottom:var(--gap-md)}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--gap-md)}
+.kpi{display:flex;flex-direction:column;gap:var(--gap-xs);text-align:left}
+.kpi .k{font-size:var(--fs-cap);color:var(--muted)}
+.kpi .v{font-family:var(--font-serif);font-size:var(--fs-title);font-weight:400;font-variant-numeric:tabular-nums;min-height:1.2em}
+.kpi .v small{font-family:var(--font-sans);font-size:var(--fs-cap);color:var(--muted);margin-left:4px}
+.kpi .s{font-size:var(--fs-cap);color:var(--muted)}
+button.kpi:hover{border-color:var(--muted)}
+.kpi .v.bad{color:var(--neg)}
+/* factory flow */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;position:relative}
+@media (max-width:820px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.steps{grid-template-columns:1fr}}
+.step{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg);min-width:0}
+.step:hover{border-color:var(--wood)}
+.step[aria-pressed=true]{border-color:var(--wood);background:var(--wood-soft);box-shadow:inset 0 0 0 1px var(--wood)}
+.step:not(:last-child)::after{content:"\203A";position:absolute;right:-17px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--wood);pointer-events:none}
+@media (max-width:820px){.step:nth-child(2)::after{display:none}}
+@media (max-width:460px){.step::after{display:none}}
+.step .st-n{font-size:var(--fs-cap);color:var(--wood);font-weight:var(--fw-med);letter-spacing:.04em;text-transform:uppercase}
+.step .st-v{font-family:var(--font-serif);font-size:24px;font-variant-numeric:tabular-nums}
+.step .st-v small{font-family:var(--font-sans);font-size:var(--fs-cap);color:var(--muted);margin-left:3px}
+.step .st-s{font-size:var(--fs-cap);color:var(--muted);font-variant-numeric:tabular-nums}
+.step.idle .st-v{color:var(--muted)}
+/* where the stock is */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr));gap:var(--gap-sm)}
+.cat{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg);min-width:0}
+.cat:hover{border-color:var(--muted)}
+.cat[aria-pressed=true]{border-color:var(--wood);background:var(--wood-soft)}
+.cat b{font-weight:var(--fw-med)}
+.cat .c-l{font-size:var(--fs-cap);font-variant-numeric:tabular-nums}
+.cat .c-s{font-size:12px;color:var(--muted)}
+.cat.dim{opacity:.55}
+.neg{color:var(--neg)}
+/* tabs */
+.tabs{display:flex;gap:var(--gap-xs);border-bottom:1px solid var(--line)}
+.tabs button{all:unset;cursor:pointer;padding:6px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--wood);font-weight:var(--fw-med)}
+/* search */
+.search{position:relative}
+.search input{width:100%;box-sizing:border-box;font-size:var(--fs-body);padding:12px 44px 12px 40px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line)}
+.search input:focus{outline:none;border-color:var(--wood);box-shadow:0 0 0 3px var(--wood-soft)}
+.search .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search .clr{all:unset;cursor:pointer;position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px;padding:2px 6px}
+.search .kbd{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hint{all:unset;cursor:pointer;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 9px}
+.hint:hover{color:var(--fg);border-color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--gap-sm);align-items:center;margin-top:var(--gap-md)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel)}
+.seg button{all:unset;cursor:pointer;font-size:var(--fs-cap);padding:5px 10px}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.lbl{font-size:12px;color:var(--muted);margin-left:4px}
+.result{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:var(--gap-md) 0 0}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:999px;padding:2px 4px 2px 9px;background:var(--wood-soft);border:1px solid var(--wood)}
+.pill button{all:unset;cursor:pointer;padding:0 5px;font-size:14px;line-height:1}
+.linkbtn{all:unset;cursor:pointer;font-size:var(--fs-cap);color:var(--wood);text-decoration:underline}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));gap:var(--gap-sm)}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:var(--radius);background:color-mix(in srgb,var(--st) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--st) 35%,transparent);border-left:4px solid var(--st);min-width:0;transition:transform .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.10)}
+.st-pos{--st:var(--pos)}.st-zero{--st:var(--zero)}.st-neg{--st:var(--neg)}
+.tile .t-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile .t-name{font-size:var(--fs-cap);font-weight:var(--fw-med);line-height:1.3;min-height:2.6em}
+.tile .t-name em{font-style:normal;font-weight:400;color:var(--muted)}
+.tile .t-val{font-family:var(--font-serif);font-size:24px;font-variant-numeric:tabular-nums;text-align:right}
+.tile .t-val small{font-family:var(--font-sans);font-size:12px;color:var(--muted);margin-left:3px}
+.tile .t-day{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gb{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;color:#fff;line-height:18px}
+.gb.gA{background:var(--gA)}.gb.gB{background:var(--gB)}.gb.gC{background:var(--gC)}.gb.gX{background:var(--muted)}
+.gd{font-size:11px;border-radius:5px;padding:0 6px;line-height:18px;border:1px solid var(--line)}
+.gd.green{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 45%,transparent)}
+.gd.dry{color:var(--wood);border-color:color-mix(in srgb,var(--wood) 45%,transparent)}
+/* table */
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:var(--fs-cap)}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:var(--fw-med);z-index:1}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--bg)}
+td.wrap{white-space:normal;min-width:16rem}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+mark{background:color-mix(in srgb,#EAB308 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--panel);z-index:21;box-shadow:-10px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;font-family:var(--font-sans);color:var(--fg)}
+.dr-head{display:flex;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dr-head h2{font-size:var(--fs-head);margin:0;font-weight:var(--fw-med)}
+.dr-body{overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+.dr-big{font-family:var(--font-serif);font-size:34px;font-variant-numeric:tabular-nums}
+.dr-big small{font-family:var(--font-sans);font-size:var(--fs-cap);color:var(--muted);margin-left:4px}
+.eq{font-size:var(--fs-cap);color:var(--muted);font-variant-numeric:tabular-nums}
+.chart svg{width:100%;height:120px;display:block}
+.entry{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-cap)}
+.entry .e-q{text-align:right;font-variant-numeric:tabular-nums;font-weight:var(--fw-med)}
+.entry .e-n{grid-column:2 / 4;color:var(--muted);font-size:12px}
+.plus{color:var(--pos)}.minus{color:var(--neg)}
+.x{all:unset;cursor:pointer;font-size:22px;line-height:1;color:var(--muted);padding:0 4px}
+.sec-t{font-size:var(--fs-cap);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+/* ===== Product finder: Category → Thickness → Variety → Face → Size ===== */
+.ps{--ps-bg:var(--panel,var(--color-panel,#fff));--ps-fg:var(--fg,var(--color-fg,#1f1e1c));--ps-muted:var(--muted,var(--color-fg-muted,#6b6862));--ps-line:var(--line,var(--color-border-line,#e4e1da));--ps-acc:var(--wood,var(--accent,#9a5b24));
+  background:var(--ps-bg);border:1px solid var(--ps-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:var(--ps-fg);font-size:13px;min-width:0}
+.ps button{font:inherit;color:inherit;cursor:pointer}
+.ps-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.ps-head b{font-size:15px;font-weight:600}
+.ps-head .ps-n{color:var(--ps-muted)}
+.ps-head .ps-reset{all:unset;cursor:pointer;margin-left:auto;color:var(--ps-acc);text-decoration:underline;font-size:12px}
+.ps-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.ps-step{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ps-line);font-size:12px;color:var(--ps-muted);max-width:100%}
+.ps-step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;background:var(--ps-line);color:var(--ps-fg)}
+.ps-step b{font-weight:600;color:var(--ps-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14rem}
+.ps-step.done{cursor:pointer;border-color:color-mix(in srgb,var(--ps-acc) 45%,var(--ps-line))}
+.ps-step.done i{background:var(--ps-acc);color:#fff}
+.ps-step.done:hover{border-color:var(--ps-acc)}
+.ps-step.cur{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);color:var(--ps-fg);font-weight:600}
+.ps-step.cur i{background:var(--ps-acc);color:#fff}
+.ps-step.skip{opacity:.45}
+.ps-step.todo{opacity:.7}
+.ps-q{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-q b{color:var(--ps-fg)}
+.ps-opts{display:flex;flex-wrap:wrap;gap:6px}
+.ps-card[hidden]{display:none}
+.ps-filter{font:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--ps-line);border-radius:8px;background:transparent;color:var(--ps-fg);width:min(100%,18rem);box-sizing:border-box}
+.ps-filter:focus{outline:none;border-color:var(--ps-acc)}
+.ps-card{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);font-size:13px;font-weight:600;line-height:1.25;transition:border-color .15s,background .15s,transform .15s}
+.ps-card small{font-weight:400;font-size:11px;color:var(--ps-muted)}
+.ps-card:hover{border-color:var(--ps-acc);transform:translateY(-1px)}
+.ps-card:focus-visible,.ps-res:focus-visible,.ps-step.done:focus-visible{outline:2px solid var(--ps-acc);outline-offset:1px}
+.ps-card.was{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 14%,transparent)}
+.ps-card.none{font-weight:400;font-style:italic}
+.ps-res-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:6px}
+.ps-res{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:8px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);min-width:0}
+.ps-res:hover{border-color:var(--ps-acc)}
+.ps-res.on{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);box-shadow:inset 0 0 0 1px var(--ps-acc)}
+.ps-res .ps-t{font-weight:600;font-size:13px;line-height:1.3}
+.ps-res .ps-m{font-size:11px;color:var(--ps-muted)}
+.ps-res .ps-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.ps-found{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-found b{color:var(--ps-fg)}
+.ps-empty{font-size:12px;color:var(--ps-muted);padding:6px 0}
+</style>
+</head>
+<body>
+<div class="rm">
+  <nav class="switch" aria-label="Choose stock">
+    <a id="fgLink" href="#">Finished goods</a><span class="on">Raw material</span>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Raw material stock</h1>
+      <p class="lede">Stock on <b id="ledeDay" class="sk">loading</b> · <span>updated <span id="updated">…</span></span></p>
+    </div>
+    <div class="datebox">
+      <button class="btn" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" id="day" aria-label="Date">
+      <button class="btn" id="next" aria-label="Next day">›</button>
+      <button class="btn" id="latest">Today</button>
+      <button class="btn" id="refresh" title="Read the latest FMS entries again">Update now</button>
+    </div>
+  </header>
+
+  <div class="banner" id="noOpen" hidden>No opening stock entered yet, so every item starts from 0 on <b id="startDay">—</b> and some lines show 0 because entries are short. Enter physical stock in RM IMS → <b>OPENING STOCK</b> tab.</div>
+  <div class="banner bad" id="err" hidden></div>
+
+  <section class="kpis">
+    <div class="card kpi"><span class="k">Item lines in stock</span><span class="v sk" id="kIn">—</span><span class="s">of <span id="kLines">—</span> lines · <span id="kNeg">—</span> short (shown as 0)</span></div>
+    <div class="card kpi"><span class="k">Made / received that day</span><span class="v sk" id="kMade">—</span><span class="s" id="kMadeS">—</span></div>
+    <div class="card kpi"><span class="k">Used that day</span><span class="v sk" id="kUsed">—</span><span class="s" id="kUsedS">—</span></div>
+    <button class="card kpi" id="goFix"><span class="k">Things to fix</span><span class="v" id="kFix">—</span><span class="s">FMS entries to check · open list ›</span></button>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Factory flow that day</h2><span class="note">Peeling → Fali → Dryer → Film face · click a step to see its items</span></div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Where the stock is</h2><span class="note">Click a group to see only its items</span></div>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button id="tabItems" role="tab" aria-selected="true">Items</button>
+    <button id="tabFix" role="tab" aria-selected="false">Needs fixing (<span id="fixN">—</span>)</button>
+  </nav>
+
+  <section id="paneItems">
+    <div id="finder" style="margin-bottom:12px"></div>
+    <div class="search">
+      <span class="ico">⌕</span>
+      <input id="q" type="search" autocomplete="off" placeholder="Search code, wood, size or grade — e.g.  RM-30 · eucalyptus 1.6 · fali B · dry popular" aria-label="Search items">
+      <button class="clr" id="qClear" aria-label="Clear search" hidden>×</button>
+      <span class="kbd" id="qKbd">/</span>
+    </div>
+    <div class="hints" id="hints"></div>
+    <div class="toolbar">
+      <select id="fCat" aria-label="Group"><option value="">All groups</option></select>
+      <span class="seg" id="fGd" aria-label="Green or dry"><button data-v="" aria-pressed="true">All</button><button data-v="GREEN">Green</button><button data-v="DRY">Dry</button></span>
+      <span class="seg" id="fGrade" aria-label="Grade"><button data-v="" aria-pressed="true">Any grade</button><button data-v="A">A</button><button data-v="B">B</button><button data-v="C">C</button></span>
+      <select id="fStatus" aria-label="Stock status">
+        <option value="">Any stock</option><option value="in">In stock</option><option value="zero">Zero</option><option value="neg">Short (shown as 0)</option><option value="moved">Moved that day</option>
+      </select>
+      <select id="fSort" aria-label="Sort">
+        <option value="stock-desc">Highest stock first</option><option value="stock-asc">Lowest stock first</option>
+        <option value="move">Most made / used that day</option><option value="code">By code (RM-01…)</option><option value="name">By name (A–Z)</option>
+      </select>
+      <span class="seg" id="fView" aria-label="View"><button data-v="tiles" aria-pressed="true">Tiles</button><button data-v="table">Table</button></span>
+      <button class="btn" id="fIdle" aria-pressed="false">Show idle items</button>
+    </div>
+    <div class="result" id="result"></div>
+    <div id="list" style="margin-top:12px"></div>
+  </section>
+
+  <section id="paneFix" hidden>
+    <h3>FMS entries to check <small>Correct the entry in that FMS — it leaves this list by itself.</small></h3>
+    <div id="fixList"></div>
+    <h3>Short on <span id="negDay">—</span> (shown as 0) <small>More used than made + opening. Usually: opening stock not entered yet, or the wrong code chosen in the dryer form.</small></h3>
+    <div id="negList"></div>
+  </section>
+
+  <p class="note center">Data: RM IMS_MAIN DATA_2026 (live from Peeling, Fali, Dryer and Film Face FMS) · <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1_kO2J4WLuzlZh8w5lBr-XG2OLE9kOY0C2Y09MPtCFOQ/edit" target="_blank">Open the Google Sheet ↗</a></p>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog">
+  <div class="dr-head"><div><h2 id="drTitle">—</h2><p class="note" id="drMeta">—</p></div><button class="x" id="drClose" aria-label="Close">×</button></div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+
+<script>
+var FG_URL = 'https://script.google.com/a/macros/kostyply.com/s/AKfycbwF2hUxENJnempo-DbHsprPUUJHRgpEf5p_TRRYzJKy2YTwTF5b3xKc2q55aqj-0COYKw/exec';
+var CAT_ORDER = ['TIMBER', 'CORE', 'FALI', 'FACE', 'FILM FACE', 'CHEMICAL', 'RESIN', 'PAPER REEL', 'FRAME', 'CHIRAN', 'FUNTY', 'FUEL'];
+var PROCS = [
+  { id: 'PEELING', name: 'Peeling', match: ['PEELING'] },
+  { id: 'FALI', name: 'Fali', match: ['FALI'] },
+  { id: 'DRYER', name: 'Dryer', match: ['DRYER - GREEN OUT', 'DRYER - DRY IN'] },
+  { id: 'FILM FACE', name: 'Film face', match: ['FILM FACE'] }
+];
+var ALIAS = { eucalyptus: 'eculyptic', eucalyptic: 'eculyptic', eucalyptis: 'eculyptic', euca: 'eculyptic', nilgiri: 'eculyptic', safeda: 'eculyptic', poplar: 'popular', pine: 'pine', gurjan: 'gurjan', okoume: 'okume', ff: 'film face', film: 'film face', phenol: 'phenol', formalin: 'formaldehyde', bagasse: 'baggas', burada: 'burada' };
+var D = null, LINES = [], BYKEY = {}, MV = [], CALC = null;
+var S = { q: '', cat: '', gd: '', grade: '', status: '', proc: '', idle: false, sort: 'stock-desc', view: 'tiles', day: '', tab: 'items' };
+var NF = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function n(v) { return NF.format(Math.round((Number(v) || 0) * 100) / 100); }
+function u(unit) { return String(unit || '').toLowerCase(); }
+function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + n(Math.abs(v)); }
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function nice(d) { if (!d) return '—'; var p = d.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+function short(d) { if (!d) return '—'; var p = d.split('-'); return p[2] + '/' + p[1]; }
+function addDays(d, k) { var p = d.split('-'); var t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + k)); return t.toISOString().slice(0, 10); }
+function catOf(c) { var x = String(c || '').toUpperCase(); var i = CAT_ORDER.indexOf(x); return i < 0 ? 100 : i; }
+function natCode(a, b) { var x = parseInt(String(a).replace(/\D/g, ''), 10) || 0, y = parseInt(String(b).replace(/\D/g, ''), 10) || 0; return x - y || String(a).localeCompare(String(b)); }
+function label(l) { return [l.cat, l.item, l.size].filter(Boolean).join(' '); }
+function save() { try { localStorage.setItem('rmDashPrefs', JSON.stringify({ sort: S.sort, view: S.view })); } catch (e) {} }
+function restore() { try { var p = JSON.parse(localStorage.getItem('rmDashPrefs') || '{}'); if (p.sort) S.sort = p.sort; if (p.view) S.view = p.view; } catch (e) {} }
+
+// ---------- data ----------
+function load(fresh) {
+  $('err').hidden = true;
+  if (fresh) { $('refresh').disabled = true; $('refresh').textContent = 'Updating…'; }
+  var run = google.script.run
+    .withSuccessHandler(function (txt) {
+      $('refresh').disabled = false; $('refresh').textContent = 'Update now';
+      try { D = JSON.parse(txt); prep(); render(); } catch (e) { showErr('Could not read the data: ' + e.message); }
+    })
+    .withFailureHandler(function (e) {
+      $('refresh').disabled = false; $('refresh').textContent = 'Update now';
+      showErr('Could not load raw material stock: ' + (e && e.message ? e.message : e));
+    });
+  if (fresh) run.refreshRawMaterialAndGet(); else run.getRawMaterialData();
+}
+function showErr(m) { var b = $('err'); b.innerHTML = esc(m) + ' &nbsp;<button class="btn" id="retry">Try again</button>'; b.hidden = false; $('retry').onclick = function () { load(true); }; }
+
+function prep() {
+  LINES = []; BYKEY = {};
+  (D.lines || []).forEach(function (r) {
+    var l = { sku: r[0], cat: r[1], item: r[2], size: r[3], gd: String(r[4] || '').toUpperCase(), grade: r[5] || '-', unit: r[6], name: r[7] };
+    l.key = l.sku + '|' + l.grade;
+    l.hay = [l.sku, l.sku.replace('-', ''), l.cat, l.item, l.size, l.size.replace(/mm/i, ''), l.gd, l.unit, l.name].join(' ').toLowerCase();
+    if (!BYKEY[l.key]) { BYKEY[l.key] = l; LINES.push(l); }
+  });
+  MV = (D.mv || []).map(function (m) { return { d: m[0], t: m[1], p: m[2], code: m[3], key: m[4], pro: Number(m[5]) || 0, con: Number(m[6]) || 0, note: m[7] || '' }; })
+    .sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.t < b.t ? -1 : a.t > b.t ? 1 : 0); });
+  // keys that appear in FMS but not in the item list still get a line, so nothing is missed
+  MV.forEach(function (m) {
+    if (!BYKEY[m.key]) {
+      var p = m.key.split('|');
+      var l = { sku: p[0], cat: 'NOT IN LIST', item: p[0], size: '', gd: '', grade: p[1] || '-', unit: '', name: p[0] + ' (not in RM list)', key: m.key };
+      l.hay = (l.sku + ' ' + l.name).toLowerCase(); BYKEY[m.key] = l; LINES.push(l);
+    }
+  });
+  var first = D.startDate || (MV.length ? MV[0].d : D.today);
+  D.min = first; D.max = D.today < first ? first : D.today;
+  if (!S.day || S.day < D.min || S.day > D.max) S.day = D.max;
+  var allZero = Object.keys(D.opening || {}).every(function (k) { return !D.opening[k]; });
+  $('noOpen').hidden = !allZero; $('startDay').textContent = nice(D.min);
+  $('updated').textContent = D.updated || '—';
+  if (D.sheetUrl) $('sheetLink').href = D.sheetUrl;
+  var cats = {}; LINES.forEach(function (l) { cats[l.cat] = (cats[l.cat] || 0) + 1; });
+  $('fCat').innerHTML = '<option value="">All groups</option>' + Object.keys(cats).sort(function (a, b) { return catOf(a) - catOf(b) || a.localeCompare(b); })
+    .map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + ' (' + cats[c] + ')</option>'; }).join('');
+  ['.sk'].forEach(function (s) { document.querySelectorAll(s).forEach(function (el) { el.classList.remove('sk'); }); });
+}
+
+/** Stock of every line on day day D, plus that day's movements, exactly like the IMS: opening + PRO − CON up to that day. */
+function calc(day) {
+  var c = {};
+  LINES.forEach(function (l) { var o = Number((D.opening || {})[l.key]) || 0; c[l.key] = { open: o, pro: 0, con: 0, pd: 0, cd: 0, moved: false, stock: o, procs: {} }; });
+  var flow = { PEELING: { A: 0, B: 0, C: 0, codes: {} }, FALI: { q: 0, codes: {} }, DRYER: { inQ: 0, outQ: 0, codes: {} }, 'FILM FACE': { q: 0, codes: {} } };
+  MV.forEach(function (m) {
+    if (m.d > day) return;
+    var x = c[m.key]; if (!x) return;
+    x.pro += m.pro; x.con += m.con; x.moved = true;
+    if (m.d === day) {
+      x.pd += m.pro; x.cd += m.con;
+      var pid = procId(m.p); if (pid) x.procs[pid] = true;
+      if (m.p === 'PEELING') { var g = m.key.split('|')[1]; if (flow.PEELING[g] != null) flow.PEELING[g] += m.pro; flow.PEELING.codes[m.code] = 1; }
+      else if (m.p === 'FALI') { flow.FALI.q += m.pro; flow.FALI.codes[m.code] = 1; }
+      else if (m.p === 'DRYER - GREEN OUT') { flow.DRYER.inQ += m.con; flow.DRYER.codes[m.code] = 1; }
+      else if (m.p === 'DRYER - DRY IN') { flow.DRYER.outQ += m.pro; flow.DRYER.codes[m.code] = 1; }
+      else if (m.p === 'FILM FACE') { flow['FILM FACE'].q += m.pro; flow['FILM FACE'].codes[m.code] = 1; }
+    }
+  });
+  Object.keys(c).forEach(function (k) { var x = c[k]; x.stock = x.open + x.pro - x.con; x.show = Math.max(0, x.stock); x.openShow = Math.max(0, x.open); });
+  return { lines: c, flow: flow };
+}
+function procId(p) { for (var i = 0; i < PROCS.length; i++) if (PROCS[i].match.indexOf(p) >= 0) return PROCS[i].id; return ''; }
+function isIdle(x) { return !x.moved && !x.open && !x.stock; }
+function st(x) { return x.stock > 0 ? 'st-pos' : x.stock < 0 ? 'st-neg' : 'st-zero'; }
+
+// ---------- search ----------
+function tokens() {
+  return S.q.toLowerCase().replace(/[,;]/g, ' ').split(/\s+/).filter(Boolean).map(function (t) { return ALIAS[t] || t; });
+}
+function matches(l, toks) {
+  for (var i = 0; i < toks.length; i++) {
+    var t = toks[i];
+    var g = t.match(/^(?:grade-?)?([abc])$/);
+    if (g) { if (l.grade.toLowerCase() !== g[1]) return false; continue; }
+    if (t === 'green' || t === 'dry') { if (l.gd.toLowerCase() !== t) return false; continue; }
+    if (l.hay.indexOf(t) < 0) return false;
+  }
+  return true;
+}
+function hl(text) {
+  var toks = tokens().filter(function (t) { return t.length > 1 && !/^(grade-?)?[abc]$/.test(t) && t !== 'green' && t !== 'dry'; });
+  var out = esc(text);
+  toks.forEach(function (t) { var re = new RegExp('(' + t.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&') + ')', 'ig'); out = out.replace(re, '<mark>$1</mark>'); });
+  return out;
+}
+
+// ---------- render ----------
+function render() {
+  if (!D) return;
+  CALC = calc(S.day);
+  var c = CALC.lines;
+  $('ledeDay').textContent = nice(S.day);
+  var di = $('day'); di.min = D.min; di.max = D.max; di.value = S.day;
+  $('prev').disabled = S.day <= D.min; $('next').disabled = S.day >= D.max; $('latest').disabled = S.day === D.max;
+
+  // KPIs
+  var inStock = 0, neg = 0, made = {}, used = {};
+  LINES.forEach(function (l) {
+    var x = c[l.key]; if (x.stock > 0) inStock++; if (x.stock < 0) neg++;
+    if (x.pd) made[l.unit || '?'] = (made[l.unit || '?'] || 0) + x.pd;
+    if (x.cd) used[l.unit || '?'] = (used[l.unit || '?'] || 0) + x.cd;
+  });
+  $('kIn').textContent = n(inStock); $('kLines').textContent = n(LINES.length); $('kNeg').textContent = n(neg);
+  unitKpi('kMade', 'kMadeS', made, 'Peeling, fali, dryer, film face');
+  unitKpi('kUsed', 'kUsedS', used, 'Green core / fali into the dryer');
+  var issues = (D.issues || []).length;
+  $('kFix').textContent = n(issues); $('kFix').className = 'v' + (issues ? ' bad' : '');
+  $('fixN').textContent = n(issues);
+
+  renderFlow(); renderCats(); renderHints(); drawFinder();
+  if (S.tab === 'items') renderList(); else renderFix();
+}
+function unitKpi(vId, sId, m, empty) {
+  var units = Object.keys(m).sort(function (a, b) { return (a === 'SQFT' ? -1 : 0) - (b === 'SQFT' ? -1 : 0) || m[b] - m[a]; });
+  if (!units.length) { $(vId).innerHTML = '0'; $(sId).textContent = 'No entry that day'; return; }
+  $(vId).innerHTML = n(m[units[0]]) + '<small>' + esc(u(units[0])) + '</small>';
+  $(sId).textContent = units.length > 1 ? units.slice(1).map(function (x) { return n(m[x]) + ' ' + u(x); }).join(' · ') : empty;
+}
+function renderFlow() {
+  var f = CALC.flow, cnt = function (o) { return Object.keys(o).length; };
+  var peel = f.PEELING.A + f.PEELING.B + f.PEELING.C;
+  var dryLoss = f.DRYER.inQ ? ((f.DRYER.inQ - f.DRYER.outQ) / f.DRYER.inQ * 100) : 0;
+  var steps = [
+    { id: 'PEELING', name: '1 · Peeling', v: peel, unit: 'sqft', s: peel ? 'Grade A ' + n(f.PEELING.A) + ' · B ' + n(f.PEELING.B) + ' · C ' + n(f.PEELING.C) : 'No peeling entry', s2: cnt(f.PEELING.codes) ? cnt(f.PEELING.codes) + ' PL entries → green core' : 'Green core made' },
+    { id: 'FALI', name: '2 · Fali', v: f.FALI.q, unit: 'sqft', s: f.FALI.q ? cnt(f.FALI.codes) + ' FL entry (weekly)' : 'No fali entry', s2: 'Green fali made' },
+    { id: 'DRYER', name: '3 · Dryer', v: f.DRYER.outQ, unit: 'sqft dry', s: f.DRYER.inQ ? 'Green in ' + n(f.DRYER.inQ) + ' → dry out ' + n(f.DRYER.outQ) : 'No dryer entry', s2: f.DRYER.inQ ? 'Shrinkage ' + n(dryLoss) + '% · ' + cnt(f.DRYER.codes) + ' DR entries' : 'Green → dry' },
+    { id: 'FILM FACE', name: '4 · Film face', v: f['FILM FACE'].q, unit: 'pcs', s: f['FILM FACE'].q ? cnt(f['FILM FACE'].codes) + ' FF entries' : 'No film face entry', s2: 'Film face sheets made' }
+  ];
+  $('steps').innerHTML = steps.map(function (x) {
+    return '<button class="step' + (x.v ? '' : ' idle') + '" data-p="' + x.id + '" aria-pressed="' + (S.proc === x.id) + '">' +
+      '<span class="st-n">' + esc(x.name) + '</span><span class="st-v">' + n(x.v) + '<small>' + esc(x.unit) + '</small></span>' +
+      '<span class="st-s">' + esc(x.s) + '</span><span class="st-s">' + esc(x.s2) + '</span></button>';
+  }).join('');
+  $('steps').querySelectorAll('.step').forEach(function (b) {
+    b.onclick = function () { S.proc = S.proc === b.dataset.p ? '' : b.dataset.p; goItems(); render(); scrollToList(); };
+  });
+}
+function renderCats() {
+  var c = CALC.lines, g = {};
+  LINES.forEach(function (l) {
+    var x = c[l.key], k = l.cat;
+    if (!g[k]) g[k] = { lines: 0, inStock: 0, active: 0, tot: {} };
+    var o = g[k]; o.lines++; if (x.stock > 0) o.inStock++; if (!isIdle(x)) o.active++;
+    var part = (l.gd ? (l.gd === 'GREEN' ? 'Green' : 'Dry') + ' ' : '') + '|' + (l.unit || '');
+    o.tot[part] = (o.tot[part] || 0) + x.show;
+  });
+  var keys = Object.keys(g).sort(function (a, b) { return (g[b].active ? 1 : 0) - (g[a].active ? 1 : 0) || catOf(a) - catOf(b) || a.localeCompare(b); });
+  $('cats').innerHTML = keys.map(function (k) {
+    var o = g[k];
+    var parts = Object.keys(o.tot).sort().map(function (p) { var s = p.split('|'); var v = o.tot[p]; return (s[0] || '') + '<span class="' + (v < 0 ? 'neg' : '') + '">' + n(v) + '</span> ' + esc(u(s[1])); }).join(' · ');
+    return '<button class="cat' + (o.active ? '' : ' dim') + '" data-c="' + esc(k) + '" aria-pressed="' + (S.cat === k) + '"><b>' + esc(k) + '</b>' +
+      '<span class="c-l">' + parts + '</span><span class="c-s">' + o.inStock + ' of ' + o.lines + ' lines in stock' + (o.active ? '' : ' · no movement yet') + '</span></button>';
+  }).join('');
+  $('cats').querySelectorAll('.cat').forEach(function (b) {
+    b.onclick = function () { S.cat = S.cat === b.dataset.c ? '' : b.dataset.c; $('fCat').value = S.cat; goItems(); render(); scrollToList(); };
+  });
+}
+function renderHints() {
+  var h = ['RM-30', 'eucalyptus 1.6', 'core green B', 'fali dry', 'film face', 'chemical'];
+  $('hints').innerHTML = '<span class="note">Try:</span>' + h.map(function (t) { return '<button class="hint" data-q="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+  $('hints').querySelectorAll('.hint').forEach(function (b) { b.onclick = function () { $('q').value = b.dataset.q; S.q = b.dataset.q; syncSearchUi(); renderList(); }; });
+}
+
+function filtered() {
+  var c = CALC.lines, toks = tokens(), hiddenIdle = 0;
+  var rows = LINES.filter(function (l) {
+    var x = c[l.key];
+    if (S.cat && l.cat !== S.cat) return false;
+    if (S.gd && l.gd !== S.gd) return false;
+    if (S.grade && l.grade !== S.grade) return false;
+    if (S.proc && !x.procs[S.proc]) return false;
+    if (S.status === 'in' && !(x.stock > 0)) return false;
+    if (S.status === 'zero' && x.stock !== 0) return false;
+    if (S.status === 'neg' && !(x.stock < 0)) return false;
+    if (S.status === 'moved' && !(x.pd || x.cd)) return false;
+    if (toks.length && !matches(l, toks)) return false;
+    if (!S.idle && !toks.length && !S.status && isIdle(x)) { hiddenIdle++; return false; }
+    return true;
+  });
+  var key = function (l) { return c[l.key]; };
+  var bySort = {
+    'stock-desc': function (a, b) { return key(b).stock - key(a).stock || natCode(a.sku, b.sku) || a.grade.localeCompare(b.grade); },
+    'stock-asc': function (a, b) { return key(a).stock - key(b).stock || natCode(a.sku, b.sku) || a.grade.localeCompare(b.grade); },
+    'move': function (a, b) { return (key(b).pd + key(b).cd) - (key(a).pd + key(a).cd) || key(b).stock - key(a).stock; },
+    'code': function (a, b) { return natCode(a.sku, b.sku) || a.grade.localeCompare(b.grade); },
+    'name': function (a, b) { return label(a).localeCompare(label(b)) || a.grade.localeCompare(b.grade); }
+  };
+  rows.sort(bySort[S.sort] || bySort['stock-desc']);
+  return { rows: rows, hiddenIdle: hiddenIdle };
+}
+
+function renderList() {
+  var c = CALC.lines, f = filtered(), rows = f.rows;
+  // controls state
+  setSeg('fGd', S.gd); setSeg('fGrade', S.grade); setSeg('fView', S.view);
+  $('fCat').value = S.cat; $('fStatus').value = S.status; $('fSort').value = S.sort;
+  $('fIdle').setAttribute('aria-pressed', S.idle); $('fIdle').classList.toggle('on', S.idle);
+  $('fIdle').textContent = S.idle ? 'Hide idle items' : 'Show idle items';
+  // result line + active filter pills
+  var pills = [];
+  if (S.q) pills.push(['q', 'Search: ' + S.q]);
+  if (S.proc) pills.push(['proc', 'Moved in ' + PROCS.filter(function (p) { return p.id === S.proc; })[0].name + ' on ' + short(S.day)]);
+  if (S.cat) pills.push(['cat', 'Group: ' + S.cat]);
+  if (S.gd) pills.push(['gd', S.gd === 'GREEN' ? 'Green' : 'Dry']);
+  if (S.grade) pills.push(['grade', 'Grade ' + S.grade]);
+  if (S.status) pills.push(['status', { in: 'In stock', zero: 'Zero', neg: 'Short (shown as 0)', moved: 'Moved that day' }[S.status]]);
+  var html = '<span class="note"><b>' + n(rows.length) + '</b> item line' + (rows.length === 1 ? '' : 's') + ' shown</span>';
+  html += pills.map(function (p) { return '<span class="pill">' + esc(p[1]) + '<button data-x="' + p[0] + '" aria-label="Remove filter">×</button></span>'; }).join('');
+  if (pills.length > 1) html += '<button class="linkbtn" id="clearAll">Clear all</button>';
+  if (f.hiddenIdle) html += '<span class="note">· ' + n(f.hiddenIdle) + ' idle lines hidden (no stock, no entry yet) — <button class="linkbtn" id="showIdle">show them</button></span>';
+  $('result').innerHTML = html;
+  $('result').querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { var k = b.dataset.x; if (k === 'q') { S.q = ''; $('q').value = ''; syncSearchUi(); } else S[k] = ''; render(); }; });
+  if ($('clearAll')) $('clearAll').onclick = clearAll;
+  if ($('showIdle')) $('showIdle').onclick = function () { S.idle = true; renderList(); };
+
+  if (!rows.length) { $('list').innerHTML = '<div class="empty">No item matches this search.' + (S.q ? ' Check the spelling, or search by code like <b>RM-30</b>.' : '') + ' <button class="linkbtn" id="clearAll2">Clear filters</button></div>'; $('clearAll2').onclick = clearAll; return; }
+
+  if (S.view === 'table') {
+    $('list').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Code</th><th>Grade</th><th>Item</th><th>Green / dry</th><th>Unit</th><th class="r">Opening</th><th class="r">Made till ' + short(S.day) + '</th><th class="r">Used till ' + short(S.day) + '</th><th class="r">Stock</th><th class="r">That day</th></tr></thead><tbody>' +
+      rows.map(function (l) {
+        var x = c[l.key];
+        return '<tr data-k="' + esc(l.key) + '"><td>' + hl(l.sku) + '</td><td>' + gradeBadge(l.grade) + '</td><td>' + hl(label(l)) + '</td><td>' + gdTag(l.gd) + '</td><td>' + esc(u(l.unit)) + '</td>' +
+          '<td class="r">' + n(x.openShow) + '</td><td class="r">' + n(x.pro) + '</td><td class="r">' + n(x.con) + '</td><td class="r ' + (x.stock < 0 ? 'neg' : '') + '"' + (x.stock < 0 ? ' title="Short by ' + n(-x.stock) + ' – shown as 0"' : '') + '><b>' + n(x.show) + '</b></td>' +
+          '<td class="r">' + dayText(x, true) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  } else {
+    var groups = {}, order = [];
+    rows.forEach(function (l) { if (!groups[l.cat]) { groups[l.cat] = []; order.push(l.cat); } groups[l.cat].push(l); });
+    if (S.sort !== 'move') order.sort(function (a, b) { return catOf(a) - catOf(b) || a.localeCompare(b); });
+    $('list').innerHTML = order.map(function (g) {
+      var list = groups[g], tot = {};
+      list.forEach(function (l) { var k = (l.gd ? (l.gd === 'GREEN' ? 'Green ' : 'Dry ') : '') + '|' + (l.unit || ''); tot[k] = (tot[k] || 0) + c[l.key].show; });
+      var totTxt = Object.keys(tot).sort().map(function (k) { var s = k.split('|'); return s[0] + n(tot[k]) + ' ' + u(s[1]); }).join(' · ');
+      return '<h3>' + esc(g) + ' <small>' + list.length + ' line' + (list.length === 1 ? '' : 's') + ' · ' + totTxt + '</small></h3><div class="tiles">' +
+        list.map(function (l) {
+          var x = c[l.key];
+          return '<button class="tile ' + st(x) + '" data-k="' + esc(l.key) + '">' +
+            '<span class="t-top"><span>' + hl(l.sku) + '</span><span>' + gdTag(l.gd) + ' ' + gradeBadge(l.grade) + '</span></span>' +
+            '<span class="t-name">' + hl([l.item, l.size].filter(Boolean).join(' ')) + '</span>' +
+            '<span class="t-val">' + n(x.show) + '<small>' + esc(u(l.unit)) + '</small></span>' +
+            '<span class="t-day">' + dayText(x, false) + '</span></button>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+  $('list').querySelectorAll('[data-k]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.k); }; });
+}
+function dayText(x, compact) {
+  if (!x.pd && !x.cd) return compact ? '<span class="note">—</span>' : 'No entry on ' + short(S.day);
+  var a = [];
+  if (x.pd) a.push('<span class="plus">+' + n(x.pd) + (compact ? '' : ' made') + '</span>');
+  if (x.cd) a.push('<span class="minus">−' + n(x.cd) + (compact ? '' : ' used') + '</span>');
+  return a.join(compact ? ' ' : ' · ');
+}
+function gradeBadge(g) { return g && g !== '-' ? '<span class="gb g' + esc(g) + '" title="Grade ' + esc(g) + '">' + esc(g) + '</span>' : ''; }
+function gdTag(gd) { return gd ? '<span class="gd ' + gd.toLowerCase() + '">' + (gd === 'GREEN' ? 'green' : 'dry') + '</span>' : ''; }
+
+function renderFix() {
+  var issues = (D.issues || []).slice().sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
+  $('fixList').innerHTML = issues.length ? '<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Process</th><th>FMS code</th><th>Item</th><th class="r">Qty</th><th>What is wrong</th></tr></thead><tbody>' +
+    issues.map(function (r) {
+      var l = BYKEY[r[4]], q = r[6] ? '+' + n(r[6]) : r[7] ? '−' + n(r[7]) : '0';
+      return '<tr data-k="' + esc(r[4]) + '"><td>' + esc(short(r[0])) + ' ' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td><b>' + esc(r[3]) + '</b></td><td class="wrap">' + esc(r[5] || (l ? l.name : r[4])) + '</td><td class="r">' + q + '</td><td class="wrap">' + esc(r[8]) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="empty">Nothing to fix — every counted FMS entry looks fine.</div>';
+  var c = CALC.lines, negs = LINES.filter(function (l) { return c[l.key].stock < 0; }).sort(function (a, b) { return c[a.key].stock - c[b.key].stock; });
+  $('negDay').textContent = nice(S.day);
+  $('negList').innerHTML = negs.length ? '<div class="tbl-wrap"><table><thead><tr><th>Code</th><th>Grade</th><th>Item</th><th class="r">Opening</th><th class="r">Made</th><th class="r">Used</th><th class="r">Shown</th><th class="r">Short by</th></tr></thead><tbody>' +
+    negs.map(function (l) { var x = c[l.key]; return '<tr data-k="' + esc(l.key) + '"><td>' + esc(l.sku) + '</td><td>' + gradeBadge(l.grade) + '</td><td>' + esc(label(l)) + ' ' + gdTag(l.gd) + '</td><td class="r">' + n(x.openShow) + '</td><td class="r">' + n(x.pro) + '</td><td class="r">' + n(x.con) + '</td><td class="r">0</td><td class="r neg"><b>' + n(-x.stock) + '</b></td></tr>'; }).join('') +
+    '</tbody></table></div>' : '<div class="empty">No item is short on this day.</div>';
+  document.querySelectorAll('#paneFix [data-k]').forEach(function (el) { el.onclick = function () { if (BYKEY[el.dataset.k]) openItem(el.dataset.k); }; });
+}
+
+// ---------- item detail ----------
+function openItem(key) {
+  var l = BYKEY[key]; if (!l) return;
+  var x = CALC.lines[key];
+  $('drTitle').innerHTML = esc(label(l)) + ' ' + gdTag(l.gd) + ' ' + gradeBadge(l.grade);
+  $('drMeta').textContent = l.sku + (l.grade !== '-' ? ' · Grade ' + l.grade : '') + ' · ' + u(l.unit) + ' · ' + l.name;
+  // daily balance from start to selected day
+  var days = [], d = D.min, bal = x.open, byDay = {};
+  MV.forEach(function (m) { if (m.key === key && m.d <= S.day) { var o = byDay[m.d] || (byDay[m.d] = { pro: 0, con: 0, list: [] }); o.pro += m.pro; o.con += m.con; o.list.push(m); } });
+  while (d <= S.day && days.length < 400) { var o = byDay[d]; if (o) bal += o.pro - o.con; days.push({ d: d, bal: bal, o: o }); d = addDays(d, 1); }
+  var moved = days.filter(function (r) { return r.o; }).reverse();
+  var entries = [];
+  moved.forEach(function (r) { r.o.list.slice().reverse().forEach(function (m) { entries.push(m); }); });
+  $('drBody').innerHTML =
+    '<div><p class="sec-t">Stock on ' + esc(nice(S.day)) + '</p><div class="dr-big ' + (x.stock < 0 ? 'neg' : '') + '">' + n(x.show) + '<small>' + esc(u(l.unit)) + '</small></div>' +
+    (x.stock < 0 ? '<p class="eq">Opening ' + n(x.openShow) + ' + made ' + n(x.pro) + ' − used ' + n(x.con) + ' → short by <b class="neg">' + n(-x.stock) + '</b>, so it shows 0. Enter the opening stock or check the entries.</p></div>'
+      : '<p class="eq">Opening ' + n(x.openShow) + ' + made ' + n(x.pro) + ' − used ' + n(x.con) + ' = ' + n(x.stock) + '</p></div>') +
+    '<div class="chart"><p class="sec-t">Balance day by day</p>' + chart(days.map(function (r) { return { d: r.d, bal: Math.max(0, r.bal) }; })) + '</div>' +
+    '<div><p class="sec-t">Days with entries</p>' + (moved.length ? '<div class="tbl-wrap"><table><thead><tr><th>Date</th><th class="r">Made</th><th class="r">Used</th><th class="r">Balance</th></tr></thead><tbody>' +
+      moved.map(function (r) { return '<tr><td>' + esc(nice(r.d)) + '</td><td class="r plus">' + (r.o.pro ? '+' + n(r.o.pro) : '') + '</td><td class="r minus">' + (r.o.con ? '−' + n(r.o.con) : '') + '</td><td class="r ' + (r.bal < 0 ? 'neg' : '') + '"' + (r.bal < 0 ? ' title="Short by ' + n(-r.bal) + ' – shown as 0"' : '') + '><b>' + n(Math.max(0, r.bal)) + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<div class="empty">No FMS entry for this item yet.</div>') + '</div>' +
+    '<div><p class="sec-t">FMS entries (' + entries.length + ')</p>' + entries.map(function (m) {
+      var q = m.pro ? '<span class="plus">+' + n(m.pro) + '</span>' : '<span class="minus">−' + n(m.con) + '</span>';
+      return '<div class="entry"><span>' + esc(short(m.d)) + ' ' + esc(m.t) + '</span><span><b>' + esc(m.code) + '</b> · ' + esc(m.p) + '</span><span class="e-q">' + q + '</span>' + (m.note ? '<span class="e-n">' + esc(m.note) + '</span>' : '') + '</div>';
+    }).join('') + '</div>';
+  $('scrim').hidden = false; $('drawer').hidden = false; $('drClose').focus();
+}
+function closeItem() { $('scrim').hidden = true; $('drawer').hidden = true; }
+function chart(days) {
+  if (days.length < 2) return '<div class="empty">Not enough days yet.</div>';
+  var W = 480, H = 120, P = 6, vals = days.map(function (r) { return r.bal; });
+  var mx = Math.max.apply(null, vals.concat([0])), mn = Math.min.apply(null, vals.concat([0])), span = (mx - mn) || 1;
+  var X = function (i) { return P + i * (W - 2 * P) / (days.length - 1); }, Y = function (v) { return P + (mx - v) * (H - 2 * P) / span; };
+  var pts = days.map(function (r, i) { return X(i).toFixed(1) + ',' + Y(r.bal).toFixed(1); }).join(' ');
+  var area = 'M' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' L' + pts.split(' ').join(' L') + ' L' + X(days.length - 1).toFixed(1) + ',' + Y(0).toFixed(1) + ' Z';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Balance from ' + esc(nice(days[0].d)) + ' to ' + esc(nice(days[days.length - 1].d)) + '">' +
+    '<path d="' + area + '" fill="var(--wood)" opacity=".14"></path>' +
+    '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"></line>' +
+    '<polyline points="' + pts + '" fill="none" stroke="var(--wood)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline></svg>' +
+    '<p class="note">' + esc(short(days[0].d)) + ' → ' + esc(short(days[days.length - 1].d)) + ' · highest ' + n(mx) + ' · lowest ' + n(mn) + '</p>';
+}
+
+/* ===== Product finder: Category → Thickness → Variety → Face → Size (same on every IMS page) ===== */
+var ProductSteps = (function () {
+  var STAGES = [
+    { key: 'category', label: 'Category' },
+    { key: 'thickness', label: 'Thickness' },
+    { key: 'variety', label: 'Variety' },
+    { key: 'face', label: 'Face' },
+    { key: 'size', label: 'Size' }
+  ];
+  var HAS = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(s) { var m = String(s).match(/[0-9]+(\.[0-9]+)?/); return m ? parseFloat(m[0]) : Infinity; }
+  // Category and size keep the product master's own order; thickness goes thin → thick; variety and face A → Z
+  var ORDER = {
+    thickness: function (a, b) { return num(a) - num(b) || a.localeCompare(b); },
+    variety: function (a, b) { return a.localeCompare(b); },
+    face: function (a, b) { return a.localeCompare(b); }
+  };
+  return function (box, opts) {
+    var sel = {};        // stage key -> chosen value ('' means "None")
+    var was = {};        // values chosen before going back, highlighted so they are easy to pick again
+    var picked = null;   // product shown as the match
+    var lastAuto = null; // the single match already opened, so a refresh does not open it again
+    var all = [];
+    box.classList.add('ps');
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Find a product step by step');
+
+    function val(it, k) { return String(it.v[k] == null ? '' : it.v[k]).trim(); }
+    function dropFrom(i) { for (var j = i; j < STAGES.length; j++) delete sel[STAGES[j].key]; }
+    function state() {
+      var rest = all, skipped = {}, cur = -1, options = [];
+      for (var i = 0; i < STAGES.length; i++) {
+        var k = STAGES[i].key;
+        if (HAS(sel, k)) {
+          var chosen = sel[k];
+          var next = rest.filter(function (it) { return val(it, k) === chosen; });
+          if (!next.length) { dropFrom(i); return state(); } // the chosen value is gone after a data refresh
+          rest = next;
+          continue;
+        }
+        var count = {}, order = [];
+        rest.forEach(function (it) { var v = val(it, k); if (!HAS(count, v)) { count[v] = 0; order.push(v); } count[v]++; });
+        var real = order.filter(function (v) { return v !== ''; });
+        if (!real.length) { skipped[k] = true; continue; } // no product here has this attribute: skip the step
+        if (ORDER[k]) real.sort(ORDER[k]);
+        options = real.map(function (v) { return { v: v, n: count[v] }; });
+        if (HAS(count, '')) options.push({ v: '', n: count[''], none: true });
+        cur = i;
+        break;
+      }
+      return { rest: rest, skipped: skipped, cur: cur, options: options };
+    }
+    function render() {
+      var s = state(), anyChosen = Object.keys(sel).length > 0;
+      var html = '<div class="ps-head"><b>Find a product</b><span class="ps-n">' + s.rest.length + ' of ' + all.length + ' products match</span>' +
+        (anyChosen ? '<button type="button" class="ps-reset" data-act="reset">Start again</button>' : '') + '</div>';
+      html += '<ol class="ps-steps">' + STAGES.map(function (st, i) {
+        var k = st.key, has = HAS(sel, k);
+        var cls = has ? 'done' : s.skipped[k] ? 'skip' : i === s.cur ? 'cur' : 'todo';
+        var shown = has ? (sel[k] === '' ? 'None' : sel[k]) : s.skipped[k] ? '—' : '';
+        var inner = '<i>' + (i + 1) + '</i>' + h(st.label) + (shown ? ' <b>' + h(shown) + '</b>' : '');
+        return '<li>' + (has
+          ? '<button type="button" class="ps-step done" data-step="' + i + '" title="Change ' + h(st.label.toLowerCase()) + '">' + inner + '</button>'
+          : '<span class="ps-step ' + cls + '"' + (i === s.cur ? ' aria-current="step"' : '') + '>' + inner + '</span>') + '</li>';
+      }).join('') + '</ol>';
+      if (s.cur > -1) {
+        var st = STAGES[s.cur];
+        picked = null;
+        html += '<p class="ps-q">Choose <b>' + h(st.label.toLowerCase()) + '</b>' + (anyChosen ? ' · tap a step above to change it' : '') + '</p>' +
+          (s.options.length > 20 ? '<input class="ps-filter" type="search" autocomplete="off" placeholder="Type to find a ' + h(st.label.toLowerCase()) + ' (' + s.options.length + ' options)" aria-label="Find a ' + h(st.label.toLowerCase()) + '">' : '') +
+          '<div class="ps-opts" role="group" aria-label="' + h(st.label) + '">' + s.options.map(function (o) {
+            return '<button type="button" class="ps-card' + (o.none ? ' none' : '') + (HAS(was, st.key) && was[st.key] === o.v ? ' was' : '') + '" data-v="' + h(o.v) + '">' +
+              h(o.none ? 'None' : o.v) + ' <small>' + o.n + '</small></button>';
+          }).join('') + '</div>';
+      } else if (!s.rest.length) {
+        html += '<div class="ps-empty">No product matches. Change a step above.</div>';
+      } else {
+        if (s.rest.length === 1) picked = s.rest[0].id;
+        else if (picked && !s.rest.some(function (it) { return it.id === picked; })) picked = null;
+        html += '<p class="ps-found">' + (s.rest.length === 1 ? 'Found <b>1 product</b>' : 'Found <b>' + s.rest.length + ' products</b> with these choices — pick one') + '</p>' +
+          '<div class="ps-res-list">' + s.rest.map(function (it) {
+            return '<button type="button" class="ps-res' + (it.id === picked ? ' on' : '') + '" data-id="' + h(it.id) + '">' +
+              '<span class="ps-t">' + h(it.title) + '</span>' + (it.meta ? '<span class="ps-m">' + h(it.meta) + '</span>' : '') +
+              (it.qty != null ? '<span class="ps-v">' + h(it.qty) + '</span>' : '') + '</button>';
+          }).join('') + '</div>';
+      }
+      box.innerHTML = html;
+      if (s.cur === -1 && s.rest.length === 1) {
+        if (lastAuto !== picked) { lastAuto = picked; if (opts.onPick) opts.onPick(picked, true); }
+      } else if (s.cur !== -1) lastAuto = null;
+    }
+    function focusFirst() {
+      var b = box.querySelector('.ps-card, .ps-res.on, .ps-res');
+      if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t || !box.contains(t)) return;
+      if (t.getAttribute('data-act') === 'reset') {
+        sel = {}; was = {}; picked = null; lastAuto = null; render(); focusFirst();
+        if (opts.onReset) opts.onReset();
+        return;
+      }
+      if (t.hasAttribute('data-step')) { // go back: forget this step and every step after it
+        var i = +t.getAttribute('data-step');
+        was = {};
+        for (var j = i; j < STAGES.length; j++) { var k = STAGES[j].key; if (HAS(sel, k)) was[k] = sel[k]; }
+        dropFrom(i); picked = null; lastAuto = null; render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-v')) {
+        var s = state();
+        if (s.cur < 0) return;
+        sel[STAGES[s.cur].key] = t.getAttribute('data-v');
+        render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-id')) {
+        picked = t.getAttribute('data-id'); lastAuto = picked; render();
+        if (opts.onPick) opts.onPick(picked, false);
+      }
+    });
+    box.addEventListener('input', function (e) { // long lists (e.g. door sizes): type to narrow the cards
+      if (!e.target.classList || !e.target.classList.contains('ps-filter')) return;
+      var q = e.target.value.toLowerCase().replace(/\s+/g, '');
+      Array.prototype.forEach.call(box.querySelectorAll('.ps-card'), function (c) {
+        c.hidden = q && c.getAttribute('data-v').toLowerCase().replace(/\s+/g, '').indexOf(q) < 0;
+      });
+    });
+    var api = {
+      refresh: function () { all = (opts.items() || []).filter(function (it) { return it && it.id; }); render(); },
+      reset: function () { sel = {}; was = {}; picked = null; lastAuto = null; render(); },
+      selection: function () { var o = {}; Object.keys(sel).forEach(function (k) { o[k] = sel[k]; }); return o; }
+    };
+    api.refresh();
+    return api;
+  };
+})();
+
+// RM attributes for the finder: SIZE in mm is the thickness, other sizes (8X4, 6X4 …) are the size; ITEM is the variety
+var FINDER = null;
+function finderItems() {
+  return LINES.filter(function (l) { return l.cat !== 'NOT IN LIST'; }).map(function (l) {
+    var x = CALC.lines[l.key], mm = /MM$/i.test(l.size || '');
+    return {
+      id: l.key,
+      v: { category: l.cat, thickness: mm ? l.size : '', variety: l.item, face: '', size: mm ? '' : l.size },
+      title: label(l) + (l.gd ? ' · ' + l.gd.toLowerCase() : '') + (l.grade !== '-' ? ' · Grade ' + l.grade : ''),
+      meta: l.sku + ' · ' + u(l.unit),
+      qty: n(x.show) + ' ' + u(l.unit) + (x.stock < 0 ? ' (short)' : '')
+    };
+  });
+}
+function drawFinder() {
+  if (!FINDER) FINDER = ProductSteps($('finder'), { items: finderItems, onPick: function (id) { openItem(id); } });
+  else FINDER.refresh();
+}
+
+// ---------- controls ----------
+function setSeg(id, v) { $(id).querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+function bindSeg(id, prop, after) { $(id).querySelectorAll('button').forEach(function (b) { b.onclick = function () { S[prop] = b.dataset.v; if (prop === 'view') save(); (after || renderList)(); }; }); }
+function goItems() { S.tab = 'items'; $('tabItems').setAttribute('aria-selected', 'true'); $('tabFix').setAttribute('aria-selected', 'false'); $('paneItems').hidden = false; $('paneFix').hidden = true; }
+function goFix() { S.tab = 'fix'; $('tabItems').setAttribute('aria-selected', 'false'); $('tabFix').setAttribute('aria-selected', 'true'); $('paneItems').hidden = true; $('paneFix').hidden = false; renderFix(); }
+function scrollToList() { var t = document.querySelector('.tabs'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function clearAll() { S.q = ''; S.cat = ''; S.gd = ''; S.grade = ''; S.status = ''; S.proc = ''; $('q').value = ''; syncSearchUi(); render(); }
+function syncSearchUi() { $('qClear').hidden = !S.q; $('qKbd').hidden = !!S.q; }
+function setDay(d) { if (!D) return; if (d < D.min) d = D.min; if (d > D.max) d = D.max; S.day = d; render(); }
+
+$('fgLink').href = FG_URL;
+restore();
+var qTimer = null;
+$('q').addEventListener('input', function () { clearTimeout(qTimer); var v = this.value; qTimer = setTimeout(function () { S.q = v.trim(); syncSearchUi(); if (S.tab !== 'items') goItems(); if (D) renderList(); }, 120); });
+$('qClear').onclick = function () { $('q').value = ''; S.q = ''; syncSearchUi(); $('q').focus(); if (D) renderList(); };
+$('fCat').onchange = function () { S.cat = this.value; if (D) render(); };
+$('fStatus').onchange = function () { S.status = this.value; if (D) renderList(); };
+$('fSort').onchange = function () { S.sort = this.value; save(); if (D) renderList(); };
+$('fIdle').onclick = function () { S.idle = !S.idle; if (D) renderList(); };
+bindSeg('fGd', 'gd'); bindSeg('fGrade', 'grade'); bindSeg('fView', 'view');
+$('tabItems').onclick = function () { goItems(); if (D) renderList(); };
+$('tabFix').onclick = function () { goFix(); };
+$('goFix').onclick = function () { goFix(); scrollToList(); };
+$('prev').onclick = function () { setDay(addDays(S.day, -1)); };
+$('next').onclick = function () { setDay(addDays(S.day, 1)); };
+$('latest').onclick = function () { if (D) setDay(D.max); };
+$('day').onchange = function () { if (this.value) setDay(this.value); };
+$('refresh').onclick = function () { load(true); };
+$('drClose').onclick = closeItem; $('scrim').onclick = closeItem;
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { if (!$('drawer').hidden) closeItem(); else if (document.activeElement === $('q') && S.q) { $('qClear').click(); } }
+  if (e.key === '/' && document.activeElement !== $('q') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); $('q').focus(); }
+});
+setSeg('fView', S.view); $('fSort').value = S.sort;
+load(false);
+</script>
+</body>
+</html>

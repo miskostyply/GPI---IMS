@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--panel:#fff;--fg:#1f1e1c;--muted:#6b6862;--line:#e4e1da;--wood:#1a73e8}
+body{margin:0;padding:12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--fg);font-size:13px;background:#fff}
+.top{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.top h1{font-size:15px;margin:0;font-weight:600}
+.note{color:var(--muted);font-size:12px;margin:0}
+.now{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#f1f3f4;font-size:12px}
+.now b{font-weight:600}
+.msg{margin:10px 0 0;padding:8px 10px;border-radius:8px;font-size:12px}
+.msg.ok{background:#e6f4ea;color:#137333}
+.msg.bad{background:#fce8e6;color:#c5221f}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.lnk{all:unset;cursor:pointer;color:var(--wood);text-decoration:underline;font-size:12px}
+.ps{padding:10px 10px}
+.ps-res-list{grid-template-columns:1fr}
+.load{color:var(--muted);padding:20px 0;text-align:center}
+/* ===== Product finder: Category → Thickness → Variety → Face → Size ===== */
+.ps{--ps-bg:var(--panel,var(--color-panel,#fff));--ps-fg:var(--fg,var(--color-fg,#1f1e1c));--ps-muted:var(--muted,var(--color-fg-muted,#6b6862));--ps-line:var(--line,var(--color-border-line,#e4e1da));--ps-acc:var(--wood,var(--accent,#9a5b24));
+  background:var(--ps-bg);border:1px solid var(--ps-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:var(--ps-fg);font-size:13px;min-width:0}
+.ps button{font:inherit;color:inherit;cursor:pointer}
+.ps-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.ps-head b{font-size:15px;font-weight:600}
+.ps-head .ps-n{color:var(--ps-muted)}
+.ps-head .ps-reset{all:unset;cursor:pointer;margin-left:auto;color:var(--ps-acc);text-decoration:underline;font-size:12px}
+.ps-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.ps-step{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ps-line);font-size:12px;color:var(--ps-muted);max-width:100%}
+.ps-step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;background:var(--ps-line);color:var(--ps-fg)}
+.ps-step b{font-weight:600;color:var(--ps-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14rem}
+.ps-step.done{cursor:pointer;border-color:color-mix(in srgb,var(--ps-acc) 45%,var(--ps-line))}
+.ps-step.done i{background:var(--ps-acc);color:#fff}
+.ps-step.done:hover{border-color:var(--ps-acc)}
+.ps-step.cur{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);color:var(--ps-fg);font-weight:600}
+.ps-step.cur i{background:var(--ps-acc);color:#fff}
+.ps-step.skip{opacity:.45}
+.ps-step.todo{opacity:.7}
+.ps-q{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-q b{color:var(--ps-fg)}
+.ps-opts{display:flex;flex-wrap:wrap;gap:6px}
+.ps-card[hidden]{display:none}
+.ps-filter{font:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--ps-line);border-radius:8px;background:transparent;color:var(--ps-fg);width:min(100%,18rem);box-sizing:border-box}
+.ps-filter:focus{outline:none;border-color:var(--ps-acc)}
+.ps-card{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);font-size:13px;font-weight:600;line-height:1.25;transition:border-color .15s,background .15s,transform .15s}
+.ps-card small{font-weight:400;font-size:11px;color:var(--ps-muted)}
+.ps-card:hover{border-color:var(--ps-acc);transform:translateY(-1px)}
+.ps-card:focus-visible,.ps-res:focus-visible,.ps-step.done:focus-visible{outline:2px solid var(--ps-acc);outline-offset:1px}
+.ps-card.was{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 14%,transparent)}
+.ps-card.none{font-weight:400;font-style:italic}
+.ps-res-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:6px}
+.ps-res{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:8px 11px;border-radius:8px;border:1px solid var(--ps-line);background:var(--ps-bg);min-width:0}
+.ps-res:hover{border-color:var(--ps-acc)}
+.ps-res.on{border-color:var(--ps-acc);background:color-mix(in srgb,var(--ps-acc) 12%,transparent);box-shadow:inset 0 0 0 1px var(--ps-acc)}
+.ps-res .ps-t{font-weight:600;font-size:13px;line-height:1.3}
+.ps-res .ps-m{font-size:11px;color:var(--ps-muted)}
+.ps-res .ps-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.ps-found{font-size:12px;color:var(--ps-muted);margin:0}
+.ps-found b{color:var(--ps-fg)}
+.ps-empty{font-size:12px;color:var(--ps-muted);padding:6px 0}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Pick a product for Check Stock</h1>
+  <p class="note">Choose step by step. When one product is left it goes into Check Stock (cell B3) by itself. The dropdown still works too.</p>
+</div>
+<div id="finder"><div class="load">Loading products…</div></div>
+<div class="now" id="now" hidden></div>
+<div class="msg" id="msg" hidden></div>
+<div class="row"><button class="lnk" id="clear" type="button">Show all products (clear B3)</button></div>
+<script>
+/* ===== Product finder: Category → Thickness → Variety → Face → Size (same on every IMS page) ===== */
+var ProductSteps = (function () {
+  var STAGES = [
+    { key: 'category', label: 'Category' },
+    { key: 'thickness', label: 'Thickness' },
+    { key: 'variety', label: 'Variety' },
+    { key: 'face', label: 'Face' },
+    { key: 'size', label: 'Size' }
+  ];
+  var HAS = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(s) { var m = String(s).match(/[0-9]+(\.[0-9]+)?/); return m ? parseFloat(m[0]) : Infinity; }
+  // Category and size keep the product master's own order; thickness goes thin → thick; variety and face A → Z
+  var ORDER = {
+    thickness: function (a, b) { return num(a) - num(b) || a.localeCompare(b); },
+    variety: function (a, b) { return a.localeCompare(b); },
+    face: function (a, b) { return a.localeCompare(b); }
+  };
+  return function (box, opts) {
+    var sel = {};        // stage key -> chosen value ('' means "None")
+    var was = {};        // values chosen before going back, highlighted so they are easy to pick again
+    var picked = null;   // product shown as the match
+    var lastAuto = null; // the single match already opened, so a refresh does not open it again
+    var all = [];
+    box.classList.add('ps');
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Find a product step by step');
+
+    function val(it, k) { return String(it.v[k] == null ? '' : it.v[k]).trim(); }
+    function dropFrom(i) { for (var j = i; j < STAGES.length; j++) delete sel[STAGES[j].key]; }
+    function state() {
+      var rest = all, skipped = {}, cur = -1, options = [];
+      for (var i = 0; i < STAGES.length; i++) {
+        var k = STAGES[i].key;
+        if (HAS(sel, k)) {
+          var chosen = sel[k];
+          var next = rest.filter(function (it) { return val(it, k) === chosen; });
+          if (!next.length) { dropFrom(i); return state(); } // the chosen value is gone after a data refresh
+          rest = next;
+          continue;
+        }
+        var count = {}, order = [];
+        rest.forEach(function (it) { var v = val(it, k); if (!HAS(count, v)) { count[v] = 0; order.push(v); } count[v]++; });
+        var real = order.filter(function (v) { return v !== ''; });
+        if (!real.length) { skipped[k] = true; continue; } // no product here has this attribute: skip the step
+        if (ORDER[k]) real.sort(ORDER[k]);
+        options = real.map(function (v) { return { v: v, n: count[v] }; });
+        if (HAS(count, '')) options.push({ v: '', n: count[''], none: true });
+        cur = i;
+        break;
+      }
+      return { rest: rest, skipped: skipped, cur: cur, options: options };
+    }
+    function render() {
+      var s = state(), anyChosen = Object.keys(sel).length > 0;
+      var html = '<div class="ps-head"><b>Find a product</b><span class="ps-n">' + s.rest.length + ' of ' + all.length + ' products match</span>' +
+        (anyChosen ? '<button type="button" class="ps-reset" data-act="reset">Start again</button>' : '') + '</div>';
+      html += '<ol class="ps-steps">' + STAGES.map(function (st, i) {
+        var k = st.key, has = HAS(sel, k);
+        var cls = has ? 'done' : s.skipped[k] ? 'skip' : i === s.cur ? 'cur' : 'todo';
+        var shown = has ? (sel[k] === '' ? 'None' : sel[k]) : s.skipped[k] ? '—' : '';
+        var inner = '<i>' + (i + 1) + '</i>' + h(st.label) + (shown ? ' <b>' + h(shown) + '</b>' : '');
+        return '<li>' + (has
+          ? '<button type="button" class="ps-step done" data-step="' + i + '" title="Change ' + h(st.label.toLowerCase()) + '">' + inner + '</button>'
+          : '<span class="ps-step ' + cls + '"' + (i === s.cur ? ' aria-current="step"' : '') + '>' + inner + '</span>') + '</li>';
+      }).join('') + '</ol>';
+      if (s.cur > -1) {
+        var st = STAGES[s.cur];
+        picked = null;
+        html += '<p class="ps-q">Choose <b>' + h(st.label.toLowerCase()) + '</b>' + (anyChosen ? ' · tap a step above to change it' : '') + '</p>' +
+          (s.options.length > 20 ? '<input class="ps-filter" type="search" autocomplete="off" placeholder="Type to find a ' + h(st.label.toLowerCase()) + ' (' + s.options.length + ' options)" aria-label="Find a ' + h(st.label.toLowerCase()) + '">' : '') +
+          '<div class="ps-opts" role="group" aria-label="' + h(st.label) + '">' + s.options.map(function (o) {
+            return '<button type="button" class="ps-card' + (o.none ? ' none' : '') + (HAS(was, st.key) && was[st.key] === o.v ? ' was' : '') + '" data-v="' + h(o.v) + '">' +
+              h(o.none ? 'None' : o.v) + ' <small>' + o.n + '</small></button>';
+          }).join('') + '</div>';
+      } else if (!s.rest.length) {
+        html += '<div class="ps-empty">No product matches. Change a step above.</div>';
+      } else {
+        if (s.rest.length === 1) picked = s.rest[0].id;
+        else if (picked && !s.rest.some(function (it) { return it.id === picked; })) picked = null;
+        html += '<p class="ps-found">' + (s.rest.length === 1 ? 'Found <b>1 product</b>' : 'Found <b>' + s.rest.length + ' products</b> with these choices — pick one') + '</p>' +
+          '<div class="ps-res-list">' + s.rest.map(function (it) {
+            return '<button type="button" class="ps-res' + (it.id === picked ? ' on' : '') + '" data-id="' + h(it.id) + '">' +
+              '<span class="ps-t">' + h(it.title) + '</span>' + (it.meta ? '<span class="ps-m">' + h(it.meta) + '</span>' : '') +
+              (it.qty != null ? '<span class="ps-v">' + h(it.qty) + '</span>' : '') + '</button>';
+          }).join('') + '</div>';
+      }
+      box.innerHTML = html;
+      if (s.cur === -1 && s.rest.length === 1) {
+        if (lastAuto !== picked) { lastAuto = picked; if (opts.onPick) opts.onPick(picked, true); }
+      } else if (s.cur !== -1) lastAuto = null;
+    }
+    function focusFirst() {
+      var b = box.querySelector('.ps-card, .ps-res.on, .ps-res');
+      if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t || !box.contains(t)) return;
+      if (t.getAttribute('data-act') === 'reset') {
+        sel = {}; was = {}; picked = null; lastAuto = null; render(); focusFirst();
+        if (opts.onReset) opts.onReset();
+        return;
+      }
+      if (t.hasAttribute('data-step')) { // go back: forget this step and every step after it
+        var i = +t.getAttribute('data-step');
+        was = {};
+        for (var j = i; j < STAGES.length; j++) { var k = STAGES[j].key; if (HAS(sel, k)) was[k] = sel[k]; }
+        dropFrom(i); picked = null; lastAuto = null; render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-v')) {
+        var s = state();
+        if (s.cur < 0) return;
+        sel[STAGES[s.cur].key] = t.getAttribute('data-v');
+        render(); focusFirst();
+        return;
+      }
+      if (t.hasAttribute('data-id')) {
+        picked = t.getAttribute('data-id'); lastAuto = picked; render();
+        if (opts.onPick) opts.onPick(picked, false);
+      }
+    });
+    box.addEventListener('input', function (e) { // long lists (e.g. door sizes): type to narrow the cards
+      if (!e.target.classList || !e.target.classList.contains('ps-filter')) return;
+      var q = e.target.value.toLowerCase().replace(/\s+/g, '');
+      Array.prototype.forEach.call(box.querySelectorAll('.ps-card'), function (c) {
+        c.hidden = q && c.getAttribute('data-v').toLowerCase().replace(/\s+/g, '').indexOf(q) < 0;
+      });
+    });
+    var api = {
+      refresh: function () { all = (opts.items() || []).filter(function (it) { return it && it.id; }); render(); },
+      reset: function () { sel = {}; was = {}; picked = null; lastAuto = null; render(); },
+      selection: function () { var o = {}; Object.keys(sel).forEach(function (k) { o[k] = sel[k]; }); return o; }
+    };
+    api.refresh();
+    return api;
+  };
+})();
+
+var DATA = null, FINDER = null;
+function $(id) { return document.getElementById(id); }
+function nf(v) { try { return new Intl.NumberFormat('en-IN').format(v); } catch (e) { return String(v); } }
+function say(text, good) { var m = $('msg'); m.textContent = text; m.className = 'msg ' + (good ? 'ok' : 'bad'); m.hidden = false; }
+function showNow(name) { var b = $('now'); b.hidden = !name; b.textContent = ''; if (name) { b.appendChild(document.createTextNode('Check Stock shows: ')); var x = document.createElement('b'); x.textContent = name; b.appendChild(x); } }
+function items() {
+  return (DATA ? DATA.items : []).map(function (r) {
+    return { id: r[1], v: { category: r[3], thickness: r[4], variety: r[5], face: r[7], size: r[8] },
+      title: r[1], meta: r[0] + (r[6] ? ' · ' + r[6] : ''), qty: nf(r[2]) + ' pcs' + (DATA.asOn ? ' on ' + DATA.asOn : '') };
+  });
+}
+function pick(name) {
+  $('msg').hidden = true;
+  google.script.run
+    .withSuccessHandler(function (n) { showNow(n); say(n ? 'Done – Check Stock now shows this product.' : 'Done – Check Stock shows all products.', true); })
+    .withFailureHandler(function (e) { say('Could not write to Check Stock: ' + (e && e.message ? e.message : e), false); })
+    .pickCheckStockProduct(name);
+}
+$('clear').onclick = function () { if (FINDER) FINDER.reset(); pick(''); };
+google.script.run
+  .withSuccessHandler(function (txt) {
+    DATA = JSON.parse(txt);
+    $('finder').innerHTML = '';
+    FINDER = ProductSteps($('finder'), { items: items, onPick: function (id) { pick(id); } });
+    showNow(DATA.current);
+  })
+  .withFailureHandler(function (e) { $('finder').innerHTML = ''; say('Could not load products: ' + (e && e.message ? e.message : e), false); })
+  .getPickerData();
+</script>
+</body>
+</html>
